@@ -1,0 +1,12 @@
+{
+  "expo": {
+    "name": "c",
+    "slug": "c",
+    "version": "1.0.0",
+    "extra": {
+      "eas": {
+        "projectId": "e8462871-48ee-4aa8-8027-88bc0ac87c10"
+      }
+    }
+  }
+}
