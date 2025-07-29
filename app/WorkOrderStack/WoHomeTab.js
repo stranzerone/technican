@@ -29,10 +29,16 @@ const TechnicianDashboard = () => {
   const { 
     queueLength, 
     syncStatus, 
-    syncTime, 
+    syncTime,
+    setSyncTime,
+    lastFetchedTime,
+    setLastFetchedTime,
     nightMode, 
     fetchingOffline, 
-    setFetchingOffline 
+    setFetchingOffline ,
+    setQueueLength,
+    syncQueues, 
+    setSyncQueues
   } = usePermissions();
   
   const [queueLenghtFile, setQueueLengthFile] = useState(0);
@@ -224,20 +230,9 @@ const TechnicianDashboard = () => {
   const handlePressOut = (key) => {
     setAnimatedCards(prev => ({ ...prev, [key]: false }));
   };
+    console.log(syncQueues, 'syncQueues in handleRefresh');
 
-  const handleRefresh = async () => {
-    setRefreshing(true);
-    try {
-      await syncOfflineQueue();
-    } catch (error) {
-      console.log('Error during refresh:', error);
-    } finally {
-      // Simulate refresh - in production, replace with actual sync logic
-      setTimeout(() => {
-        setRefreshing(false);
-      }, 1500);
-    }
-  };
+
 
 
   useFocusEffect(
@@ -308,9 +303,12 @@ const getOpenWoLength = async () => {
     try {
       // Set global loading state to true before starting
       setFetchingOffline(true);
-      
+
       // Call the offline data fetch function
-      await getOfflineData(setFetchingOffline);
+      if(queueLength){
+      await syncOfflineQueue(queueLength,setQueueLength,syncQueues, setSyncQueues,setSyncTime)
+      }
+      await getOfflineData(setFetchingOffline,setLastFetchedTime);
       
       // Note: setFetchingOffline(false) should be called inside getOfflineData
       // when the operation completes, but we'll add a safety net here
@@ -346,10 +344,12 @@ const getOpenWoLength = async () => {
     fetchingOffline={fetchingOffline}
     refreshOfflineData={refreshOfflineData}
     syncTime={syncTime}
+    setSyncTime={setSyncTime}
     tickAnimation={tickAnimation}
     pulseAnimation={pulseAnimation}
     cloudTranslateY={cloudTranslateY}
     cloudOpacity={cloudOpacity}
+    syncQueues={syncQueues}
   />
 )}
 
@@ -419,7 +419,7 @@ const getOpenWoLength = async () => {
                 fontSize: 12, // Increased font size
                 marginBottom: 14 // Increased margin
               }}>
-                {category.active ? "Tap to view" : "Access required"}
+                {category.active ? category.id === "OW"? `refreshed at ${lastFetchedTime}` : "Tap to view" : "Access required"}
               </Text>
               
      <View className="absolute bottom-2 left-2 right-2 flex-row justify-between items-end">

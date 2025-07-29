@@ -20,6 +20,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { usePermissions } from '../GlobalVariables/PermissionsContext';
 import { workOrderService } from "../../services/apis/workorderApis";
 import { fetchWorkOrders } from '../../utils/Slices/WorkOrderSlice';
+import DynamicPopup from '../DynamivPopUps/DynapicPopUpScreen';
 
 // Colors based on nightMode
 const getColors = (nightMode) => ({
@@ -76,7 +77,7 @@ const AnimatedWorkOrderCard = ({ workOrder, previousScreen, uuid, isRemoving, on
 };
 
 // New Item Indicator Component
-const NewItemIndicator = ({ isVisible }) => {
+const NewItemIndicator = ({ isVisible,uuid }) => {
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const scaleAnim = useRef(new Animated.Value(0.8)).current;
 
@@ -110,18 +111,21 @@ const NewItemIndicator = ({ isVisible }) => {
   if (!isVisible) return null;
 
   return (
-    <Animated.View
-      style={[
-        styles.newItemIndicator,
-        {
-          opacity: fadeAnim,
-          transform: [{ scale: scaleAnim }],
-        },
-      ]}
-    >
-      <Icon name="plus-circle" size={16} color="#4CAF50" />
-      <Text style={styles.newItemText}>Refreshed List</Text>
-    </Animated.View>
+<Animated.View
+  style={[
+    styles.newItemIndicator,
+    {
+      opacity: fadeAnim,
+      transform: [{ scale: scaleAnim }],
+    },
+  ]}
+>
+  <Icon name="plus-circle" size={16} color="#4CAF50" />
+  <Text style={styles.newItemText}>
+    {uuid ? "Refreshing List" : "Updated List"}
+  </Text>
+</Animated.View>
+
   );
 };
 
@@ -150,10 +154,9 @@ const prevQrValueRef = useRef(null);
   const users = useSelector((state) => state.users.data);
   const teams = useSelector((state) => state.teams.data);
   const redWo = useSelector((state)=>state.workOrders.data.data)
-const [workOrders, setWorkOrders] = useState(
- redWo || []
-); 
-  const { ppmAsstPermissions, ppmWorkorder, nightMode } = usePermissions();
+   const [workOrders, setWorkOrders] = useState( [] ); 
+   const [popupModel, setPopUpModel] = useState({});
+  const { ppmAsstPermissions, ppmWorkorder, nightMode,isOffline } = usePermissions();
   const colors = getColors(nightMode);
   useEffect(() => {
     if (!users?.length || !teams?.length) {
@@ -182,7 +185,8 @@ const [workOrders, setWorkOrders] = useState(
     }else  {
 setLoading(true);
 await new Promise(resolve => setTimeout(resolve, 500)); // wait 2 seconds
-if(selectedFilter == "OPEN"){
+if(selectedFilter == "OPEN" && !qrValue){
+  console.log("setting false")
 setLoading(false);
 }
 }
@@ -194,6 +198,7 @@ setLoading(false);
         switch (screenType) {
           case "OW":
             if (wotype === "AS") {
+              setShowNewItemIndicator(true)
               const bd = await workOrderService.getAssetWorkOrder(qrValue, selectedFilter, true, page);
               const wo = await workOrderService.getAssetWorkOrder(qrValue, selectedFilter, false, page);
               const merged = [...wo.data, ...bd.data];
@@ -204,8 +209,9 @@ setLoading(false);
                 handleDataUpdate(merged || []);
               }
               
-              setHasMoreData(merged.length === 10);
+              setHasMoreData(merged?.length === 10);
             } else {
+              setShowNewItemIndicator(true)
               const bd = await workOrderService.getLocationWorkOrder(qrValue, selectedFilter, true, page);
               const wo = await workOrderService.getLocationWorkOrder(qrValue, selectedFilter, false, page);
               const merged = [...wo.data, ...bd.data];
@@ -216,7 +222,7 @@ setLoading(false);
                 handleDataUpdate(merged || []);
               }
               
-              setHasMoreData(merged.length === 10);
+              setHasMoreData(merged?.length === 10);
             }
             break;
           case "ME":
@@ -233,7 +239,8 @@ setLoading(false);
         }
       } else {
         if (screenType === "OW") {
-          if(!page){
+          if(!page && isOffline){
+            setWorkOrders(redWo)
             dispatch(fetchWorkOrders())
           }
           response = await workOrderService.getAllWorkOrders(selectedFilter, flag, page);
@@ -250,6 +257,7 @@ setLoading(false);
       console.error("Error fetching data:", err.message || "Something went wrong");
     } finally {
       setLoading(false);
+      setShowNewItemIndicator(false)
       setLoadingMore(false);
       setRefreshing(false);
       setIsInitialLoad(false);
@@ -265,7 +273,7 @@ setLoading(false);
     const { removedIds, addedOrders } = compareWorkOrders(workOrders, newData);
 
     // Handle removed items with animation
-    if (removedIds.length > 0) {
+    if (removedIds?.length > 0) {
       setRemovingItems(new Set(removedIds));
       
       // After animation completes, update the data
@@ -279,7 +287,7 @@ setLoading(false);
     }
 
     // Show indicator for new items
-    if (addedOrders.length > 0 && !isInitialLoad) {
+    if (addedOrders?.length > 0 && !isInitialLoad) {
       setShowNewItemIndicator(true);
       setTimeout(() => setShowNewItemIndicator(false), 3000);
     }
@@ -289,7 +297,7 @@ setLoading(false);
     useCallback(() => {
       setPageNo(0);
       setHasMoreData(true);
-      if(selectedFilter ===  "OPEN"){
+      if(selectedFilter ===  "OPEN" && isOffline){
       setWorkOrders(redWo)
       }
       fetchData(0, false);
@@ -342,7 +350,7 @@ useEffect(() => {
   };
 
   const handleLoadMore = () => {
-    if (!loadingMore && hasMoreData && workOrders.length > 0) {
+    if (!loadingMore && hasMoreData && workOrders?.length > 0) {
       const nextPage = pageNo + 1;
       setPageNo(nextPage);
       fetchData(nextPage, true);
@@ -377,6 +385,21 @@ useEffect(() => {
     );
   };
 
+const handleAddClick =() =>{
+  if(!isOffline){
+    setPopUpModel({
+      visible: true,
+      type: "error",
+      message: "You are currently offline. Please connect to the internet to add a new work order.",
+    })
+  }else
+  navigation.navigate('AddWo', {
+    qr: "no",
+    type: null,
+    screenType,
+    uuid: qrValue,
+  });
+}
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <View className="flex flex-row items-center justify-between p-3 mt-1 rounded-md shadow-md"
@@ -405,14 +428,7 @@ useEffect(() => {
         {/* Right: Add Button */}
         {ppmWorkorder.some((p) => p.includes('C')) && (
           <TouchableOpacity
-            onPress={() =>
-              navigation.navigate('AddWo', {
-                qr: "no",
-                type: null,
-                screenType,
-                uuid: qrValue,
-              })
-            }
+            onPress={handleAddClick}
             disabled={!permissionToAdd}
             style={[
               styles.button,
@@ -431,13 +447,13 @@ useEffect(() => {
       </View>
 
       {/* New Item Indicator */}
-      <NewItemIndicator isVisible={showNewItemIndicator} />
+      <NewItemIndicator isVisible={showNewItemIndicator} uuid={qrValue} />
 
       {loading && isInitialLoad ? (
         <View style={styles.loaderContainer}>
           <Loader />
         </View>
-      ) : filteredWorkOrders.length === 0 ? (
+      ) : filteredWorkOrders?.length === 0 ? (
         <View style={styles.noRecordsContainer}>
           <Icon name="exclamation-circle" size={50} color={colors.noDataIcon} />
           <Text style={[styles.noRecordsText, { color: colors.noDataIcon }]}>No Work Order Found</Text>
@@ -473,6 +489,17 @@ useEffect(() => {
           />
         </Modal>
       )}
+
+      {
+     popupModel.visible &&
+       <DynamicPopup
+        visible={popupModel.visible}
+        type={popupModel.type}
+        message={popupModel.message}
+        onOk={() =>setPopUpModel({visible:false})}
+        onClose={() => setPopUpModel({visible:false})}
+      />
+      }
     </View>
   );
 };

@@ -290,6 +290,7 @@ export const workOrderService = {
   },
 
   getAssetWorkOrder: async (qrValue, selectedFilter, breakdown,page) => {
+    console.log("called asset api")
     let user = await Common.getLoggedInUser()
     const params = {
       asset_uuid: qrValue,
@@ -307,6 +308,7 @@ export const workOrderService = {
     const url = workOrderService.appendParamsInUrl(`${API_URL}/v3/workorder/assigned/asset?`, params);
     const headers = await Util.getCommonAuth()
     const response = await ApiCommon.getReq(url, headers, params);
+    console.log("returning response")
     return response
   },
 

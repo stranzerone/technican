@@ -4,16 +4,19 @@ import Toast from 'react-native-toast-message';
 import { complaintService } from "../../services/apis/complaintApis";
 import { workOrderService } from "../../services/apis/workorderApis";
 
-export const syncOfflineQueue = async (queueLength,setQueueLength) => {
+export const syncOfflineQueue = async (queueLength,setQueueLength,syncQueues, setSyncQueues,setSyncTime) => {
   let queue = await getQueue("queueData"); // [{ url, method, payload }]
-  console.log("🔄 Sync started. Queue:", queue);
+  console.log("🔄 Sync started. Queue:", queue,queueLength);
 
   // if (!queue || !queue.length) {
   
-
   const headers = await Util.getCommonAuth();
 
   const updatedQueue = []; // Store failed items here
+   const now = new Date();
+const formattedTime = now.getHours().toString().padStart(2, '0') + ':' + now.getMinutes().toString().padStart(2, '0');
+setSyncTime(formattedTime);
+setSyncQueues(true)
 
   for (const item of queue) {
     try {
@@ -29,8 +32,6 @@ export const syncOfflineQueue = async (queueLength,setQueueLength) => {
       
    const newResponse = await workOrderService.addPdfToServerInstruction(item.formdata,item.payload,true)
     }
-
-
         // Toast.show({
         //   type: 'success',
         //   text1: '✅ Sync Successful',
@@ -60,6 +61,10 @@ export const syncOfflineQueue = async (queueLength,setQueueLength) => {
         position: 'top',
         visibilityTime: 4000,
       });
+    }finally{
+      setSyncQueues(false)
+            console.log("setting setSync false")
+
     }
   }
 
@@ -70,8 +75,10 @@ export const syncOfflineQueue = async (queueLength,setQueueLength) => {
 
 
 
-export const getOfflineData = async (setFetchingOffline) => {
+export const getOfflineData = async (setFetchingOffline,setLastFetchedTime) => {
   setFetchingOffline(true);
+  console.log("Fetching offline data...");
+
   try {
     Toast.show({
       type: 'info',
@@ -137,6 +144,9 @@ export const getOfflineData = async (setFetchingOffline) => {
       position: 'top',
       visibilityTime: 3000,
     });
+ const now = new Date();
+const formattedTime = now.getHours().toString().padStart(2, '0') + ':' + now.getMinutes().toString().padStart(2, '0');
+setLastFetchedTime(formattedTime);
   } catch (error) {
     console.error('❌ Error fetching offline data:', error);
     Toast.show({

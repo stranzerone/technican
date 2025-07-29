@@ -25,11 +25,12 @@ import { persistor } from "../../utils/Store/Store";
 
 const MoreScreen = ({ navigation }) => {
   const [animatedItems, setAnimatedItems] = useState({});
-  const [notificationSound, setNotificationSound] = useState(true);
+  const {beepSoundActive, setBeepSoundActive} = usePermissions();
   const [user, setUser] = useState({});
   const [themeMode, setThemeMode] = useState(null); // Initialize as null to prevent premature rendering
   const [isThemeLoaded, setIsThemeLoaded] = useState(false); // Track loading state
-  
+  const [popupModel, setPopUpModel] = useState({});
+
   // Dynamic popup states
   const [modalVisible, setModalVisible] = useState(false);
   const [popupConfig, setPopupConfig] = useState({
@@ -43,6 +44,7 @@ const MoreScreen = ({ navigation }) => {
   const {
     nightMode,
     setNightMode,
+    isOffline
   } = usePermissions();
 
   const isDarkMode = nightMode;
@@ -93,7 +95,7 @@ const MoreScreen = ({ navigation }) => {
   // Function to show coming soon popup
   const showComingSoonPopup = () => {
     setPopupConfig({
-      type: 'info',
+      type: 'hint',
       message: 'Coming Soon! This feature will be available in the next update.',
       onOk: () => setModalVisible(false),
       showCancel: false
@@ -103,6 +105,14 @@ const MoreScreen = ({ navigation }) => {
 
   // Function to show logout confirmation
   const showLogoutConfirmation = () => {
+      if(!isOffline){
+    setPopupConfig({
+      visible: true,
+      type: "error",
+      onOk: () => setModalVisible(false),
+      message: "You are currently offline. Please connect to the internet to log out.",
+    })
+  }else{
     setPopupConfig({
       type: 'warning',
       message: 'You will be logged out. Are you sure you want to log out?',
@@ -112,7 +122,10 @@ const MoreScreen = ({ navigation }) => {
       },
       showCancel: true
     });
-    setModalVisible(true);
+
+  }
+      setModalVisible(true);
+
   };
 
   // Combined useEffect to load theme preference - FIXED
@@ -188,9 +201,20 @@ useEffect(() => {
     fetchUser();
   }, []);
 
+
+  const handleBeepSound = async()=>{
+
+    try{
+
+setBeepSoundActive(!beepSoundActive)
+await AsyncStorage.setItem("beepSound",JSON.stringify(!beepSoundActive))
+    }catch(er){
+      console.error(er)
+    }
+  }
+
   const handleLogout = async () => {
     try {
-      console.log("deleting wo")
       await workOrderService.appUnrigester();
       await AsyncStorage.removeItem('userInfo');
       await clearQueue('queueData');
@@ -208,7 +232,7 @@ useEffect(() => {
   };
 
   // Menu sections configuration
-  const menuSections = [
+const menuSections = [
     {
       id: "account",
       title: "Account Settings",
@@ -237,12 +261,12 @@ useEffect(() => {
       items: [
         {
           id: "notifications",
-          title: "Notification Sound",
-          subtitle: "Enable or disable notification sounds",
-          icon: notificationSound ? "volume-2" : "volume-x",
-          onPress: () => setNotificationSound(!notificationSound),
+          title: "App Sound",
+          subtitle: "Enable or disable App sounds",
+          icon: beepSoundActive ? "volume-2" : "volume-x",
+          onPress: () => handleBeepSound(),
           showToggle: true,
-          toggleValue: notificationSound,
+          toggleValue: beepSoundActive,
         },
       ],
     },
@@ -288,7 +312,9 @@ useEffect(() => {
           title: "What's New",
           subtitle: "Latest updates and features",
           icon: "zap",
-          onPress: showComingSoonPopup,
+          // *** CHANGE THIS LINE ***
+         onPress: showComingSoonPopup,
+          // onPress: () => navigation.navigate('WhatsNew'), // Replace 'WhatsNewScreen' with the actual name of your "What's New" screen
           showArrow: true,
           badge: "NEW",
         },
@@ -296,8 +322,9 @@ useEffect(() => {
           id: "raiseIssue",
           title: "Raise Issue",
           subtitle: "Report a problem or bug",
-          icon: "alert-circle",
-          onPress: showComingSoonPopup,
+          icon: "alert-circle",   
+           onPress: showComingSoonPopup,
+          // onPress: () => navigation.navigate('RaiseIssue'), // Replace 'WhatsNewScreen' with the actual name of your "What's New" screen
           showArrow: true,
         },
         {
@@ -319,6 +346,7 @@ useEffect(() => {
       ],
     },
   ];
+
 
   const handlePressIn = (itemId) => {
     setAnimatedItems(prev => ({ ...prev, [itemId]: true }));
@@ -468,7 +496,6 @@ useEffect(() => {
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.backgroundColor }}>
-      <StatusBar barStyle={theme.statusBarStyle} backgroundColor={theme.backgroundColor} />
 
       <ScrollView
         style={{ flex: 1 }}
@@ -627,6 +654,9 @@ useEffect(() => {
           onOk={popupConfig.onOk}
           showCancel={popupConfig.showCancel}
         />
+
+
+        
       </ScrollView>
     </View>
   );

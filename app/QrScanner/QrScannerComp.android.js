@@ -11,6 +11,7 @@ import { usePermissions } from "../GlobalVariables/PermissionsContext";
 import { InventoryServices } from "../../services/apis/InventoryApi";
 import { check, request, PERMISSIONS, RESULTS, openSettings } from 'react-native-permissions';
 import { Platform } from 'react-native';
+import { playBeep } from "../../utils/GlobalFunctions/PlayBeep";
 
 export default function QrScanner({ screenType = "OW" }) {
   const [scanned, setScanned] = useState(false);
@@ -20,9 +21,8 @@ export default function QrScanner({ screenType = "OW" }) {
 const [hasPermission, setHasPermission] = useState(false);
 
   const navigation = useNavigation();
-  const { issueRequestPermission } = usePermissions();
+  const { issueRequestPermission,beepSoundActive } = usePermissions();
   const permissionToReadInv = issueRequestPermission.some((p) => p.includes("R"));
-
   useFocusEffect(
     useCallback(() => {
       setScanned(false);
@@ -100,7 +100,7 @@ const [hasPermission, setHasPermission] = useState(false);
     try {
       const userInfo = await AsyncStorage.getItem('userInfo');
       if (!userInfo) throw new Error('User information not found in AsyncStorage');
-  
+     await playBeep(beepSoundActive)
       const parsedUserInfo = JSON.parse(userInfo);
       const societyId = parsedUserInfo.data.societyId;
       switch (true) {

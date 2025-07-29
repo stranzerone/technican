@@ -111,10 +111,17 @@ const NotificationStack = () => (
 // --- More Stack ---
 import MoreScreen from '../MoreOptions/MoreScreen';
 import { clearWorkOrders, fetchWorkOrders } from '../../utils/Slices/WorkOrderSlice';
+import WhatsNewPage from '../MoreOptions/WhatsNewScreen';
+import RaiseIssue from '../MoreOptions/RaiseIssue';
 
 const MoreStack = () => (
   <Stack.Navigator screenOptions={{ headerShown: false }}>
     <Stack.Screen name="MoreScreen" component={MoreScreen} />
+    <Stack.Screen name="WhatsNew" component={WhatsNewPage} />
+        <Stack.Screen name="RaiseIssue" component={RaiseIssue} />
+
+
+
   </Stack.Navigator>
 );
 

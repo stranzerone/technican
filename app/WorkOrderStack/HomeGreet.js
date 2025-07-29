@@ -20,7 +20,8 @@ const OfflineSyncCard = ({
   cloudOpacity,
   isOfflineEnabled = true,
   onEnableOffline,
-  count
+  count,
+  syncQueues
 }) => {
   const handleEnableOffline = () => {
     if (onEnableOffline) {
@@ -42,7 +43,16 @@ const OfflineSyncCard = ({
       }
     };
 
+    const fetchFirstOfflineData = async () => {
+      const currentOfflineStatus = await AsyncStorage.getItem('getOfflineData');
+      if (currentOfflineStatus === "false") {
+      await refreshOfflineData()
+      await AsyncStorage.setItem('getOfflineData', "true");
+      }
+    }
+
     fetchUser();
+    fetchFirstOfflineData()
   }, []);
   return (
     <View
@@ -70,16 +80,17 @@ const OfflineSyncCard = ({
         }}
       >
         <View>
-          <Text
-            style={{
-              color: "#FFFFFF",
-              fontSize: 16,
-              fontWeight: "600",
-              marginBottom: 2,
-            }}
-          >
-            Hii {user?.name}! 👋
-          </Text>
+        <Text
+  style={{
+    color: "#FFFFFF",
+    fontSize: 16,
+    fontWeight: "600",
+    marginBottom: 2,
+  }}
+>
+  Hii {user?.name?.length > 20 ? user.name.slice(0, 20) + '...' : user?.name}! 👋
+</Text>
+
     
         </View>
 
@@ -159,7 +170,7 @@ const OfflineSyncCard = ({
                 }}
               >
                 <Feather
-                  name={syncStatus || fetchingOffline ? "upload-cloud" : "cloud"}
+                  name={syncStatus || syncQueues ? "upload-cloud" : "cloud"}
                   size={18}
                   color="#FFFFFF"
                 />

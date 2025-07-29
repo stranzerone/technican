@@ -91,7 +91,6 @@ if(mandatoryItems.length === manCount){
   }
   };
 
-
   // Calculate progress percentage
   const progress = data.length > 0 ? count / data.length : 0; // Avoid division by zero
   const progressPercentage = count + '/' + data.length;

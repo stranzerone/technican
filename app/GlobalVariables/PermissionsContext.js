@@ -17,6 +17,10 @@ export const PermissionsProvider = ({ children }) => {
   const [syncTime,setSyncTime]  = useState(0)
   const [syncStatus,setSyncStatus]  = useState(false)
   const [fetchingOffline,setFetchingOffline]  = useState(false)
+  const [beepSoundActive,setBeepSoundActive]  = useState(false)
+  const [isOffline,setIsoffline]  = useState(false)
+  const [syncQueues, setSyncQueues] = useState(false); // 🆕 Queue status state
+  const [lastFetchedTime,setLastFetchedTime] = useState(null); // 🆕 Last fetched time state
   // 🆕 Queue status state
 
 
@@ -35,6 +39,14 @@ export const PermissionsProvider = ({ children }) => {
         syncTime,
         fetchingOffline,
         closeComplaintPermission,
+        beepSoundActive,
+        isOffline,
+        syncQueues,
+        lastFetchedTime,
+        setLastFetchedTime,
+        setIsoffline,
+        setSyncQueues,
+        setBeepSoundActive,
         setCloseComplaintPermission,
         setFetchingOffline,
         setSyncTime,

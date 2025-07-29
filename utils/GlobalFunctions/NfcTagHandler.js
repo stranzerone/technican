@@ -2,13 +2,19 @@ import { useEffect } from 'react';
 import NfcManager, { NfcEvents } from 'react-native-nfc-manager';
 import { useNavigation } from '@react-navigation/native';
 import { complaintService } from '../../services/apis/complaintApis';
+import { playBeep } from './PlayBeep';
+import { usePermissions } from '../../app/GlobalVariables/PermissionsContext';
 
 const useNfcTagHandler = ({ setPopupVisible, setPopupMessage, setPopupType }) => {
   const navigation = useNavigation();
-
+const {beepSoundActive}  = usePermissions()
   useEffect(() => {
     const onTagDetected = async (tag) => {
+      
+
       try {
+         await playBeep(beepSoundActive)
+         console.log(beepSoundActive,'is it active')
         if (!tag?.id) return;
 
         const tagId = tag.id.toLowerCase();
@@ -33,7 +39,6 @@ const useNfcTagHandler = ({ setPopupVisible, setPopupMessage, setPopupType }) =>
               setPopupType('success');
               setPopupVisible(true);
               setTimeout(() => setPopupVisible(false), 1500);
-
               navigation.navigate('MyWorkOrders', {
                 qrValue: tagData.uuid,
                 wotype: 'AS',

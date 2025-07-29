@@ -24,10 +24,9 @@ const Stack = createNativeStackNavigator();
 
 // Wrap navigator to use context inside
 const MainNavigator = () => {
-  const { nightMode,setNightMode } = usePermissions();
+  const { nightMode,setNightMode,setIsoffline,syncQueues, setSyncQueues} = usePermissions();
   const [modalVisible] = useState(true);
-const{setSyncStatus,queueLength,setQueueLength,setSyncTime}  = usePermissions()
-const [isLoggedIn,setIsLoggedIn]  = useState(false)
+const{setSyncStatus,queueLength,setQueueLength,setSyncTime,setBeepSoundActive}  = usePermissions()
   const MyDarkTheme = {
     ...DarkTheme,
     colors: {
@@ -43,7 +42,23 @@ const [isLoggedIn,setIsLoggedIn]  = useState(false)
       background: '#ffffff',
     },
   };
+const setBeepSound = async() =>{
+  try{
+const currBeep = await AsyncStorage.getItem('beepSound')
+await AsyncStorage.setItem('getOfflineData',"false")
 
+  if(currBeep == "true"){
+     setBeepSoundActive(true)
+  }else {
+    AsyncStorage.setItem("beepSound","false")
+
+  }
+
+
+  }catch(error){
+    console.error(error)
+  }
+}
 
 
 const setTheme = async () => {
@@ -81,18 +96,20 @@ const colorScheme = Appearance.getColorScheme(); // 'light' or 'dark'
     let syncInProgress = false;
     let previousIsConnected = false;
     setTheme()
+    setBeepSound()
     const unsubscribe = NetInfo.addEventListener(state => {
       const isNowOnline = state.isConnected;
-       
       // Only trigger sync if coming online and not already syncing
       // if (isNowOnline && !previousIsConnected && !syncInProgress) {
             
 
         syncInProgress = true;
         setSyncStatus(true)
- const now = new Date();
-const formattedTime = now.getHours().toString().padStart(2, '0') + ':' + now.getMinutes().toString().padStart(2, '0');
-setSyncTime(formattedTime);
+      setIsoffline(isNowOnline)
+
+//  const now = new Date();
+// const formattedTime = now.getHours().toString().padStart(2, '0') + ':' + now.getMinutes().toString().padStart(2, '0');
+// setSyncTime(formattedTime);
         //  setSyncStarted(true)
         setTimeout(async () => {
           try {
@@ -101,7 +118,7 @@ setSyncTime(formattedTime);
             if(!user){
               return
             }
-            await syncOfflineQueue(queueLength,setQueueLength);
+            await syncOfflineQueue(queueLength,setQueueLength,syncQueues, setSyncQueues,setSyncTime);
             // setSyncStarted(false)
             Toast.show({
               type: 'success',
@@ -120,7 +137,7 @@ setSyncTime(formattedTime);
   syncInProgress = false;
   setTimeout(() => {
     setSyncStatus(false);
-  }, 12000);
+  }, 1200);
 }
 
         }, 5000); // Wait 5 seconds before syncing
