@@ -95,20 +95,28 @@ if (!isOffline) {
   const assetIDs = ch_maps[assetIDKey] || [];
 
 
-  return { ...responseTemplate, data: mapWorkorders(assetIDs,assetBreakdown).slice(0,2) };
+  return { ...responseTemplate, data: mapWorkorders(assetIDs,assetBreakdown) };
 
         case url.includes('/v3/workorder/assigned/location'):
             const locationIDKey = params?.location_uuid?.toString(); // Ensure key is string
              const locationBreakdown =  params?.breakdown 
           const locationIDs = ch_maps[locationIDKey,locationBreakdown];
-          return { ...responseTemplate, data: mapWorkorders(locationIDs).slice(0,2) };
+          return { ...responseTemplate, data: mapWorkorders(locationIDs) };
 
         case url.includes('/v3/insts'):
+          console.log(ch_workorders[params.ref_uuid],'this are wo on off')
+          if(ch_workorders[params.ref_uuid]){
           return {
             ...responseTemplate,
             data: ch_instructions[params.ref_uuid] || [],
           };
-
+        }else{
+             return {
+            ...responseTemplate,
+            data: ch_instructions[params.ref_uuid] || [],
+            isEmpty:true
+          };
+        }
         case url.includes('/staff/mycomplaints'):
           const data = await readFromFile('complaints')
           return { ...responseTemplate, data: data || [] };

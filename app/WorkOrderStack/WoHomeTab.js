@@ -1,5 +1,5 @@
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
-import  { useCallback, useEffect, useState, useRef } from "react";
+import  { useCallback, useEffect, useState, useRef, useLayoutEffect } from "react";
 import {
   View,
   Text,
@@ -17,6 +17,8 @@ import { usePermissions } from "../GlobalVariables/PermissionsContext";
 import { getQueueLength, readFromFile } from "../../offline/fileSystem/fileOperations";
 import { getOfflineData, syncOfflineQueue } from "../../offline/fileSystem/offlineSync";
 import OfflineSyncCard from "./HomeGreet";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import moment from "moment";
 
 const TechnicianDashboard = () => {
   const navigation = useNavigation();
@@ -38,7 +40,8 @@ const TechnicianDashboard = () => {
     setFetchingOffline ,
     setQueueLength,
     syncQueues, 
-    setSyncQueues
+    setSyncQueues,
+    isOffline
   } = usePermissions();
   
   const [queueLenghtFile, setQueueLengthFile] = useState(0);
@@ -157,6 +160,47 @@ const TechnicianDashboard = () => {
       }
     }
   }, [syncStatus, queueLenghtFile]);
+
+
+
+useFocusEffect(
+  useCallback(() => {
+    const checkTimeDifference = async () => {
+      try {
+        const storedTime = await AsyncStorage.getItem("lastFetched");
+        console.log(storedTime, "this is the stored datetime");
+
+        const now = moment();
+
+        if (storedTime) {
+          const lastFetched = moment(storedTime, "YYYY-MM-DD HH:mm");
+          const diff = now.diff(lastFetched, "minutes");
+
+          console.log(diff, "minutes since lastFetched");
+
+          if (diff > 50) {
+            console.log("More than 50 mins passed. Calling refresh...");
+            await refreshOfflineData();
+            const currentTime = now.format("YYYY-MM-DD HH:mm");
+            await AsyncStorage.setItem("lastFetched", currentTime);
+          } else {
+            console.log("Less than 50 mins, skipping refresh.");
+          }
+        } else {
+          // No previous record, fetch now
+          console.log("No previous fetch time, calling refresh.");
+          await refreshOfflineData();
+          const currentTime = now.format("YYYY-MM-DD HH:mm");
+          await AsyncStorage.setItem("lastFetched", currentTime);
+        }
+      } catch (err) {
+        console.log("Error checking time difference:", err);
+      }
+    };
+
+    checkTimeDifference();
+  }, [])
+);
 
 
 
@@ -300,7 +344,12 @@ const getOpenWoLength = async () => {
   );
 
   const refreshOfflineData = async () => {
+    console.log("refreshing data")
     try {
+      if(!isOffline){
+        console.log("i am offline cant refresh")
+        return
+      }
       // Set global loading state to true before starting
       setFetchingOffline(true);
 
@@ -309,7 +358,8 @@ const getOpenWoLength = async () => {
       await syncOfflineQueue(queueLength,setQueueLength,syncQueues, setSyncQueues,setSyncTime)
       }
       await getOfflineData(setFetchingOffline,setLastFetchedTime);
-      
+       const currentTime = moment().format("HH:mm");
+       await AsyncStorage.setItem("lastFetched", currentTime);
       // Note: setFetchingOffline(false) should be called inside getOfflineData
       // when the operation completes, but we'll add a safety net here
       

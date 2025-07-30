@@ -146,6 +146,7 @@ export const getOfflineData = async (setFetchingOffline,setLastFetchedTime) => {
     });
  const now = new Date();
 const formattedTime = now.getHours().toString().padStart(2, '0') + ':' + now.getMinutes().toString().padStart(2, '0');
+console.log("setting last fetched time")
 setLastFetchedTime(formattedTime);
   } catch (error) {
     console.error('❌ Error fetching offline data:', error);

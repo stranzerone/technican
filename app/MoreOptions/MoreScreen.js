@@ -217,6 +217,7 @@ await AsyncStorage.setItem("beepSound",JSON.stringify(!beepSoundActive))
     try {
       await workOrderService.appUnrigester();
       await AsyncStorage.removeItem('userInfo');
+      await AsyncStorage.removeItem("lastFetched");
       await clearQueue('queueData');
       await deleteFile();
       dispatch(clearAllTeams());
