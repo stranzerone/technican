@@ -21,6 +21,7 @@ import CardRenderer from '../BuggyNewCardComp/CardsMainScreen';
 import InfoCard from './InstructionDetails';
 import { workOrderService } from '../../services/apis/workorderApis';
 import { usePermissions } from '../GlobalVariables/PermissionsContext';
+import DynamicPopup from '../DynamivPopUps/DynapicPopUpScreen';
 
 const BuggyListPage = ({ uuid, wo,as, restricted, restrictedTime, id, type, sequence, handleBuggyChange }) => {
   const [data, setData] = useState([]);
@@ -35,7 +36,7 @@ const BuggyListPage = ({ uuid, wo,as, restricted, restrictedTime, id, type, sequ
   const navigation = useNavigation();
   const { height } = Dimensions.get('screen');
   const { nightMode } = usePermissions();
-
+const [popUpConfig,setPopupConfig]  = useState({visible:false})
   useEffect(() => {
     setLoading(true);
     loadBuggyList();
@@ -63,7 +64,21 @@ const BuggyListPage = ({ uuid, wo,as, restricted, restrictedTime, id, type, sequ
         ref_uuid: uuid,
         ref_type: 'WO',
       });
+     if(result.isEmpty){
+      console.log("is Empty")
+    //   setPopupConfig({
+    //   visible:true,
+    //   type: 'hint',
+    //   message: "Sorry, it seems you are offline to perform this operation",
+    //   onOk: () =>setPopupConfig({visible:false}),
+    //   onclose : () =>setPopupConfig({visible:false}),
+    //   showCancel: false
+    // });
+     }else{
       setData(result?.data || []);
+
+     }
+
     } catch (error) {
       setError(error.message || 'Something went wrong');
     } finally {
@@ -223,7 +238,9 @@ backgroundColor: groupIndex % 2 === 1
           />
         </View>
       )}
-    </View>
+
+
+  </View>
   );
 };
 

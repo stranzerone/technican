@@ -9,7 +9,7 @@ import { usePermissions } from '../GlobalVariables/PermissionsContext';
 
 const getStatusColor = (status) => {
   switch (status) {
-    case 'OPEN': return '#3B82F6';
+    case 'OPEN': return '#1996D3';
     case 'STARTED': return '#F97316';
     case 'COMPLETED': return '#22C55E';
     case 'HOLD': return '#EAB308';
@@ -23,7 +23,7 @@ const getPriorityColor = (priority) => {
   switch (priority) {
     case 'Emergency': return '#DC2626';
     case 'High': return '#F59E0B';
-    case 'Normal': return '#0EA5E9';
+    case 'Normal': return '#1996D3';
     default: return '#6B7280';
   }
 };

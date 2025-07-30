@@ -44,7 +44,7 @@ const navigation = useNavigation()
             />
           </TouchableOpacity>
         ) : (
-          <Icon name="image" size={16} color="gray" />
+         null
         )}
 
         {/* File icon or placeholder */}
@@ -53,9 +53,7 @@ const navigation = useNavigation()
             <Icon name="file-text" size={16} color={iconColor} />
           </TouchableOpacity>
           :
-             <TouchableOpacity onPress={handleFileDownload} disabled>
-<Icon name="file-o" size={12} color="gray" />
-          </TouchableOpacity>
+        null
         }
 
         {/* Cloud icon if in cache */}
