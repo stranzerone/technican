@@ -19,7 +19,7 @@ import { fetchAllTeams } from '../../utils/Slices/TeamSlice';
 import { useDispatch, useSelector } from 'react-redux';
 import { usePermissions } from '../GlobalVariables/PermissionsContext';
 import { workOrderService } from "../../services/apis/workorderApis";
-import { fetchWorkOrders } from '../../utils/Slices/WorkOrderSlice';
+import { fetchWorkOrders, removeWorkOrder } from '../../utils/Slices/WorkOrderSlice';
 import DynamicPopup from '../DynamivPopUps/DynapicPopUpScreen';
 
 // Colors based on nightMode
@@ -169,6 +169,8 @@ const prevQrValueRef = useRef(null);
     return workOrder.wo?.['Sequence No'] || workOrder.id || JSON.stringify(workOrder);
   };
 
+  
+
   const compareWorkOrders = (oldOrders, newOrders) => {
     const oldIds = new Set(oldOrders.map(getWorkOrderId));
     const newIds = new Set(newOrders.map(getWorkOrderId));
@@ -184,10 +186,9 @@ const prevQrValueRef = useRef(null);
       setLoadingMore(true);
     }else  {
 setLoading(true);
-await new Promise(resolve => setTimeout(resolve, 500)); // wait 2 seconds
+await new Promise(resolve => setTimeout(resolve, 2000)); // wait 2 seconds
 if(selectedFilter == "OPEN" && !qrValue){
-  console.log("setting false")
-setLoading(false);
+// setLoading(false);
 }
 }
 
@@ -240,8 +241,13 @@ setLoading(false);
       } else {
         if (screenType === "OW") {
           if(!page && isOffline){
-            setWorkOrders(redWo)
             dispatch(fetchWorkOrders())
+
+            if(redWo?.length > 0 && filteredWorkOrders.length < 1){
+            setWorkOrders(redWo)
+            setLoading(false);
+
+            }
           }
           response = await workOrderService.getAllWorkOrders(selectedFilter, flag, page);
           if (isLoadMore) {
@@ -275,7 +281,9 @@ setLoading(false);
     // Handle removed items with animation
     if (removedIds?.length > 0) {
       setRemovingItems(new Set(removedIds));
-      
+      removedIds?.map((i)=>{
+        dispatch(removeWorkOrder(i))
+      })
       // After animation completes, update the data
       setTimeout(() => {
         setWorkOrders(newData);
@@ -298,7 +306,11 @@ setLoading(false);
       setPageNo(0);
       setHasMoreData(true);
       if(selectedFilter ===  "OPEN" && isOffline){
+        if(redWo?.length >0 && filteredWorkOrders.length < 1 ){
       setWorkOrders(redWo)
+      setLoading(false);
+
+        }
       }
       fetchData(0, false);
     }, [qrValue, wotype, flag, selectedFilter])

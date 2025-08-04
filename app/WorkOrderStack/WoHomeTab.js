@@ -469,7 +469,7 @@ const getOpenWoLength = async () => {
                 fontSize: 12, // Increased font size
                 marginBottom: 14 // Increased margin
               }}>
-                {category.active ? category.id === "OW"? `refreshed at ${lastFetchedTime}` : "Tap to view" : "Access required"}
+                {category.active ? category.id === "OW"? `refreshed at ${lastFetchedTime}` : "Tap to view" : "coming soon"}
               </Text>
               
      <View className="absolute bottom-2 left-2 right-2 flex-row justify-between items-end">
