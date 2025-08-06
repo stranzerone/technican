@@ -240,15 +240,15 @@ if(selectedFilter == "OPEN" && !qrValue){
         }
       } else {
         if (screenType === "OW") {
-          if(!page && isOffline){
-            dispatch(fetchWorkOrders())
+          // if(!page && isOffline){
+          //   dispatch(fetchWorkOrders())
 
-            if(redWo?.length > 0 && filteredWorkOrders.length < 1){
-            setWorkOrders(redWo)
-            setLoading(false);
+          //   if(redWo?.length > 0 && filteredWorkOrders?.length < 1 && !qrValue){
+          //   setWorkOrders(redWo)
+          //   setLoading(false);
 
-            }
-          }
+          //   }
+          // }
           response = await workOrderService.getAllWorkOrders(selectedFilter, flag, page);
           if (isLoadMore) {
             setWorkOrders(prev => [...prev, ...(response.data || [])]);
@@ -281,10 +281,10 @@ if(selectedFilter == "OPEN" && !qrValue){
     // Handle removed items with animation
     if (removedIds?.length > 0) {
       setRemovingItems(new Set(removedIds));
-      removedIds?.map((i)=>{
-        dispatch(removeWorkOrder(i))
-      })
-      // After animation completes, update the data
+      // removedIds?.map((i)=>{
+      //   dispatch(removeWorkOrder(i))
+      // })
+      // // After animation completes, update the data
       setTimeout(() => {
         setWorkOrders(newData);
         setRemovingItems(new Set());
@@ -305,13 +305,13 @@ if(selectedFilter == "OPEN" && !qrValue){
     useCallback(() => {
       setPageNo(0);
       setHasMoreData(true);
-      if(selectedFilter ===  "OPEN" && isOffline){
-        if(redWo?.length >0 && filteredWorkOrders.length < 1 ){
-      setWorkOrders(redWo)
-      setLoading(false);
+      // if(selectedFilter ===  "OPEN" && isOffline && !qrValue){
+      //   if(redWo?.length >0 && filteredWorkOrders.length < 1 ){
+      // setWorkOrders(redWo)
+      // setLoading(false);
 
-        }
-      }
+      //   }
+      // }
       fetchData(0, false);
     }, [qrValue, wotype, flag, selectedFilter])
   );
@@ -465,14 +465,14 @@ const handleAddClick =() =>{
         <View style={styles.loaderContainer}>
           <Loader />
         </View>
-      ) : filteredWorkOrders?.length === 0 ? (
+      ) : workOrders?.length === 0 ? (
         <View style={styles.noRecordsContainer}>
           <Icon name="exclamation-circle" size={50} color={colors.noDataIcon} />
           <Text style={[styles.noRecordsText, { color: colors.noDataIcon }]}>No Work Order Found</Text>
         </View>
       ) : (
         <FlatList
-          data={filteredWorkOrders}
+          data={workOrders}
           keyExtractor={(item, index) => `${getWorkOrderId(item)}-${index}`}
           renderItem={renderWorkOrderItem}
           contentContainerStyle={styles.contentContainer}

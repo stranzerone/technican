@@ -16,7 +16,6 @@ const latestVersionName = await VersionCheck.getLatestVersion();
 const playVersionCode = formatVersionCode(latestVersionName);
 const myVersionCodeNum = parseInt(myVersionCode, 10);
 const playVersionCodeNum = parseInt(playVersionCode, 10);
-
     return (myVersionCodeNum <  playVersionCodeNum) 
    
   } catch (error) {
