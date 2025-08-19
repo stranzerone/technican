@@ -17,7 +17,6 @@ const ProgressPage = ({ data, wo,canComplete,id,sequence,restricted }) => {
   const navigation = useNavigation();
 
 
-
   const mandatoryItems = data?.filter((item) => item?.data?.optional !== true );
   useLayoutEffect(() => {
     let tempCount = 0;
@@ -70,7 +69,7 @@ if(mandatoryItems.length === manCount){
     try {
       setLock(true)
       setCanMarkComplete(false)
-      const response =  await workOrderService.markAsCompleteWo({item:wo, remark:remark,sequence:sequence});
+      const response =  await workOrderService.markAsCompleteWo({item:wo, remark:remark,type:"COMPLETED"});
       setRemark(''); // Reset the remark input
       setModalVisible(false); // Close the modal
 

@@ -100,24 +100,25 @@ const colorScheme = Appearance.getColorScheme(); // 'light' or 'dark'
     const unsubscribe = NetInfo.addEventListener(state => {
       const isNowOnline = state.isConnected;
       // Only trigger sync if coming online and not already syncing
-      // if (isNowOnline && !previousIsConnected && !syncInProgress) {
+      if (isNowOnline && !previousIsConnected && !syncInProgress) {
             
 
         syncInProgress = true;
         setSyncStatus(true)
       setIsoffline(isNowOnline)
-
+      }
 //  const now = new Date();
 // const formattedTime = now.getHours().toString().padStart(2, '0') + ':' + now.getMinutes().toString().padStart(2, '0');
 // setSyncTime(formattedTime);
         //  setSyncStarted(true)
+        if(isNowOnline){
         setTimeout(async () => {
           try {
             setSyncStatus(true)
             const user = await Common.getLoggedInUser()
             if(!user){
               return
-            }
+            }else if(isNowOnline){
             await syncOfflineQueue(queueLength,setQueueLength,syncQueues, setSyncQueues,setSyncTime);
             // setSyncStarted(false)
             Toast.show({
@@ -126,6 +127,7 @@ const colorScheme = Appearance.getColorScheme(); // 'light' or 'dark'
               text2: 'All offline data synced successfully.',
               position: 'top',
             });
+            }
           } catch (err) {
             Toast.show({
               type: 'error',
@@ -141,7 +143,7 @@ const colorScheme = Appearance.getColorScheme(); // 'light' or 'dark'
 }
 
         }, 5000); // Wait 5 seconds before syncing
-      
+        }
 
       previousIsConnected = isNowOnline;
     });

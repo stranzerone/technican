@@ -14,7 +14,9 @@ import FontAwesome from "react-native-vector-icons/FontAwesome";
 import { workOrderService } from "../../services/apis/workorderApis";
 import { usePermissions } from "../GlobalVariables/PermissionsContext";
 import Tag from "./tag";
-
+import CancelWorkorderModal from "./CancelWoModel";
+import DynamicPopup from "../DynamivPopUps/DynapicPopUpScreen";
+import { useNavigation } from "@react-navigation/native";
 // Enable LayoutAnimation for Android
 if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
   UIManager.setLayoutAnimationEnabledExperimental(true);
@@ -29,7 +31,15 @@ const RestrictionCard = ({ wo, restricted, restrictedTime, description, onUpdate
   const [collapsed, setCollapsed] = useState(true);
   const animatedHeight = useRef(new Animated.Value(0)).current;
   const rotateAnim = useRef(new Animated.Value(0)).current;
-
+// Add state for bottom sheet
+const [showUpdateSheet, setShowUpdateSheet] = useState(false);
+const [updateReason, setUpdateReason] = useState("");
+const [updating, setUpdating] = useState(false);
+  const [visible, setVisible] = useState(false);
+  const [reason, setReason] = useState('');
+  const [sloading, SsetLoading] = useState(false);
+const [popUp,setPopUp] = useState(false)
+const navigation = useNavigation()
   useEffect(() => {
     const getCategoryInfo = async () => {
       try {
@@ -42,6 +52,35 @@ const RestrictionCard = ({ wo, restricted, restrictedTime, description, onUpdate
     };
     getCategoryInfo();
   }, []);
+const openUpdateSheet = () => {
+  setUpdateReason("");
+  setShowUpdateSheet(true);
+};
+
+const closeUpdateSheet = () => {
+  if (!updating) setShowUpdateSheet(false);
+};
+
+const confirmCancelWorkorder = async () => {
+  if (!updateReason.trim()) {
+    Alert.alert("Reason required", "Please enter a reason to proceed.");
+    return;
+  }
+  try {
+    setUpdating(true);
+    // Call your API — adjust method/endpoint as needed
+    // Example: cancel/update status with reason
+    await workOrderService.cancelWorkorder(wo.uuid, { reason: updateReason });
+    Alert.alert("Success", "Workorder updated successfully.");
+    setShowUpdateSheet(false);
+    // Optionally notify parent
+    onUpdate?.();
+  } catch (e) {
+    Alert.alert("Error", e?.message || "Failed to update workorder.");
+  } finally {
+    setUpdating(false);
+  }
+};
 
 const formatRestrictedTime = (time) => {
   const hours = Math.floor(time);
@@ -122,6 +161,36 @@ const formatRestrictedTime = (time) => {
     inputRange: [0, 1],
     outputRange: ['0deg', '180deg'],
   });
+
+    const open = () => {
+    setReason('');
+    setVisible(true);
+  };
+  const close = () => {
+    if (!loading) setVisible(false);
+  };
+
+  const onConfirm = async () => {
+    if (!reason.trim()) return;
+    try {
+      setLoading(true);
+      const res = await workOrderService.markAsCompleteWo({item:wo, remark:reason,type:"CANCELLED"})
+      close();
+       if (res.status == "success") {
+        setPopUp(true)
+        setTimeout(() => {
+            navigation.goBack();
+          
+          
+          
+        }, 1500); // ⏳ Delay navigation by 2 seconds
+      }
+    } catch (e) {
+      Alert.alert('Error', e?.message || 'Failed to cancel workorder.');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
     <View style={{
@@ -365,42 +434,80 @@ const formatRestrictedTime = (time) => {
       )}
 
       {/* Circular toggle button - positioned at bottom right */}
-<TouchableOpacity
-  onPress={toggleExpanded}
-  style={{
-    position: 'absolute',
-    right: 12,
-    bottom: 12,
-    paddingHorizontal: 12,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: '#074B7C',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.1,
-    shadowRadius: 2,
-    elevation: 2,
-  }}
->
-  <Animated.View
-    style={{
+{/* Buttons container */}
+<View style={{
+  position: 'absolute',
+  right: 12,
+  bottom: -12,
+  flexDirection: 'row',
+  alignItems: 'center',
+  gap: 8,
+}}>
+
+  {/* Update Status Button */}
+{ !restricted && <TouchableOpacity
+ onPress={open}
+     style={{
+      paddingHorizontal: 14,
+      height: 32,
+      borderRadius: 16,
+      backgroundColor: '#dd1c4cff', // amber
       flexDirection: 'row',
       alignItems: 'center',
+      justifyContent: 'center',
+      shadowColor: '#000',
+      shadowOffset: { width: 0, height: 1 },
+      shadowOpacity: 0.1,
+      shadowRadius: 2,
+      elevation: 2,
+    }}
+  >
+    <FontAwesome name="remove" size={12} color="#fff" />
+    <Text style={{ color: '#fff', fontSize: 12, fontWeight: '600', marginLeft: 6 }}>
+      Cancel WO
+    </Text>
+  </TouchableOpacity>}
+
+  {/* Show Details / Hide Details Button */}
+  <TouchableOpacity
+    onPress={toggleExpanded}
+    style={{
+      paddingHorizontal: 12,
+      height: 32,
+      borderRadius: 16,
+      backgroundColor: '#074B7C',
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      shadowColor: '#000',
+      shadowOffset: { width: 0, height: 1 },
+      shadowOpacity: 0.1,
+      shadowRadius: 2,
+      elevation: 2,
     }}
   >
     <Text style={{ color: '#fff', fontSize: 12, marginRight: 6 }}>
       {!collapsed ? 'Hide Details' : 'Show Details'}
     </Text>
-    <FontAwesome 
-      name="chevron-down" 
-      size={10} 
-      color="#ffffff" 
-    />
-  </Animated.View>
-</TouchableOpacity>
+    <Animated.View style={{ transform: [{ rotate: chevronRotation }] }}>
+      <FontAwesome name="chevron-down" size={10} color="#ffffff" />
+    </Animated.View>
+  </TouchableOpacity>
+</View>
+   <View className="flex-1 p-4">
+      
+
+      <CancelWorkorderModal
+        visible={visible}
+        onClose={close}
+        reason={reason}
+        setReason={setReason}
+        onConfirm={onConfirm}
+        loading={sloading}
+      />
+    </View>
+        {  popUp && <DynamicPopup message={"Successfully Marked As Cancelled"} type={'success'}   /> }
+    
     </View>
   );
 };

@@ -17,7 +17,6 @@ export const syncOfflineQueue = async (queueLength,setQueueLength,syncQueues, se
 const formattedTime = now.getHours().toString().padStart(2, '0') + ':' + now.getMinutes().toString().padStart(2, '0');
 setSyncTime(formattedTime);
 setSyncQueues(true)
-
   for (const item of queue) {
     try {
       const response = await fetch(item.url, {
@@ -46,7 +45,7 @@ setSyncQueues(true)
         Toast.show({
           type: 'error',
           text1: '❌ Sync Failed',
-          text2: `Status ${response.status}: ${item.url}`,
+          text2: `Status ${response.status}: ${item.id}`,
           position: 'top',
           visibilityTime: 4000,
         });

@@ -34,7 +34,7 @@ const RemarkCard = ({ item, editable }) => {
     };
 
     try {
-      await workOrderService.updateInstruction(payload);
+      await workOrderService.updateInstruction(payload,null,null,"isRemark");
     } catch (error) {
       console.error("Error updating remark:", error);
     }

@@ -92,8 +92,8 @@ android {
         applicationId 'com.sumasamu.isocietyManagerAdmin'
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 529
-        versionName "2.2.9"
+        versionCode 533
+        versionName "2.3.3"
     }
     signingConfigs {
                release {

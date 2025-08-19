@@ -7,6 +7,7 @@ import { OneSignal } from 'react-native-onesignal';
 import { updateInstructionInFile, updateWorkOrderInFile } from "../../offline/fileSystem/fileOperations";
 import * as ImageManipulator from "expo-image-manipulator";
 import * as FileSystem from "expo-file-system";
+import moment from "moment";
 
 export const workOrderService = {
 
@@ -165,24 +166,27 @@ export const workOrderService = {
 
   getAllWorkOrders: async (selectedFilter, flag, page_no = 0) => {
     const user = await Common.getLoggedInUser()
-
+console.log(flag,'this is value of flag')
     const params = {
       site_id: user.data.societyId,
       breakdown1: false,
       breakdown2: false,
       breakdown: false,
-      page_no: 1,
+      page_no: page_no,
       skip: (20 * page_no),
       Status: selectedFilter,
       user_id: user.data.id,
       'api-token': user.data.api_token,
     };
-    if (flag) {
-      params.flag_delay = flag;
-    }
+if (flag !== "All") {
+  params.flag_delay = (flag === "Delayed");
+}
+
+    console.log(params,'this are params api called')
     const url = workOrderService.appendParamsInUrl(`${API_URL}/v3/workorder/filter`, params);
     const headers = await Util.getCommonAuth()
     const response = await ApiCommon.getReq(url, headers, params);
+    console.log(response,'this is response')
 // ⏱️ Add 7-second delay before returning response
 // await new Promise(resolve => setTimeout(resolve, 7000));
 return response;
@@ -290,11 +294,11 @@ return response;
   },
 
   getAssetWorkOrder: async (qrValue, selectedFilter, breakdown,page) => {
-    console.log("called asset api")
     let user = await Common.getLoggedInUser()
     const params = {
       asset_uuid: qrValue,
-      per_page: '20',
+      per_page: '10',
+      skip:10 * page,
       page_no: page +1,
       "user_id": user.data.id,
       site_id: user.data.societyId,
@@ -308,7 +312,6 @@ return response;
     const url = workOrderService.appendParamsInUrl(`${API_URL}/v3/workorder/assigned/asset?`, params);
     const headers = await Util.getCommonAuth()
     const response = await ApiCommon.getReq(url, headers, params);
-    console.log("returning response")
     return response
   },
 
@@ -318,7 +321,8 @@ return response;
     let user = await Common.getLoggedInUser()
     const params = {
       location_uuid: uuid,
-      per_page: '20',
+      per_page: '10',
+      skip:10 * page,
       page_no: page + 1,
       user_id: user.data.id,
       site_id: user.data.societyId,
@@ -407,14 +411,13 @@ return response;
     if (flag) {
       params.flag_delay = flag;
     }
-
     const url = workOrderService.appendParamsInUrl(`${API_URL}/v3/workorder/filter`, params);
     const headers = await Util.getCommonAuth()
     return await ApiCommon.getReq(url, headers);
   },
 
 
-  markAsCompleteWo: async ({ item, remark, sequence, siteUuid }) => {
+  markAsCompleteWo: async ({ item, remark,type="COMPLETED"}) => {
     const url = workOrderService.appendParamsInUrl(`${API_URL}/v3/workorder`);
     const headers = await Util.getCommonAuth()
     let user = await Common.getLoggedInUser()
@@ -424,22 +427,28 @@ return response;
     const storedStatuses = storedStatusesString ? JSON.parse(storedStatusesString) : [];
 
     const getStatusUuid = (statusName) => {
-
       const status = storedStatuses?.find(item => item.Name === statusName);
       return status ? status.uuid : ""; // Return found UUID or empty string if not found
     };
     const payload = {
-      Status: "COMPLETED",
+    _uh: JSON.stringify([
+    {
+      t: moment().format("YYYY-MM-DD HH:mm:ss"), 
+      s: type,                            
+      u: user.data.id,                          
+    },
+  ]), 
+      Status: type,
       closed_by: user.data.id,
       completed_at: new Date().toISOString().replace("T", " ").split(".")[0],
       site_uuid: parsedSocietyInfo,
-      status_uuid: getStatusUuid("COMPLETED"),
+      status_uuid: getStatusUuid(type),
       updated_at: new Date().toISOString().replace("T", " ").split(".")[0],
       updated_by: user.data.id,
       instruction_remark: remark,
       uuid: item.uuid,
     };
-     await updateWorkOrderInFile(item.uuid,"COMPLETED")
+     await updateWorkOrderInFile(item.uuid,type)
     return await ApiCommon.putReq(url, payload, headers);
   },
 
@@ -532,14 +541,13 @@ return response;
 
 
 
-  updateInstruction: async (payload, formData, id) => {
-    console.log(payload,'this is on update inst')
+  updateInstruction: async (payload, formData, id,isRemark) => {
     const url = `${API_URL}/v3/inst?id=${id}`;
     const headers = await Util.getCommonAuth()
     const response = await ApiCommon.putReq(url, payload, headers, formData);
-    if (response.fromCache) {
+    if (response.fromCache && !isRemark) {
       await updateInstructionInFile(payload.WoUuId, payload.id, payload.result, true)
-    } else {
+    } else if(!isRemark) {
       await updateInstructionInFile(payload.WoUuId, payload.id, payload.result, false)
     }
     return response

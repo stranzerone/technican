@@ -59,7 +59,7 @@ export const addToQueue = async (name, data) => {
     const queue = JSON.parse(existing);
     queue.push(data);
     await FileSystem.writeAsStringAsync(QUEUE_FILE_PATH, JSON.stringify(queue));
-    console.log("✅ Added to queue");
+    console.log("✅ Added to queue",data);
   } catch (error) {
     console.log("❌ Error in addToQueue", error);
   }

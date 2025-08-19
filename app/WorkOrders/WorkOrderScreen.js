@@ -21,7 +21,7 @@ import { usePermissions } from '../GlobalVariables/PermissionsContext';
 import { workOrderService } from "../../services/apis/workorderApis";
 import { fetchWorkOrders, removeWorkOrder } from '../../utils/Slices/WorkOrderSlice';
 import DynamicPopup from '../DynamivPopUps/DynapicPopUpScreen';
-
+import CustomDropdown from './delayDrop';
 // Colors based on nightMode
 const getColors = (nightMode) => ({
   header: nightMode ? '#2D3748' : '#074B7C',
@@ -148,7 +148,8 @@ const WorkOrderPage = ({ route }) => {
   const [removingItems, setRemovingItems] = useState(new Set());
   const [showNewItemIndicator, setShowNewItemIndicator] = useState(false);
 const prevQrValueRef = useRef(null);
-
+const [selectedFlag, setSelectedFlag] = useState("All");
+const [dropdownVisible, setDropdownVisible] = useState(false);
   const navigation = useNavigation();
   const dispatch = useDispatch();
   const users = useSelector((state) => state.users.data);
@@ -168,8 +169,6 @@ const prevQrValueRef = useRef(null);
   const getWorkOrderId = (workOrder) => {
     return workOrder.wo?.['Sequence No'] || workOrder.id || JSON.stringify(workOrder);
   };
-
-  
 
   const compareWorkOrders = (oldOrders, newOrders) => {
     const oldIds = new Set(oldOrders.map(getWorkOrderId));
@@ -209,8 +208,7 @@ if(selectedFilter == "OPEN" && !qrValue){
               } else {
                 handleDataUpdate(merged || []);
               }
-              
-              setHasMoreData(merged?.length === 10);
+              setHasMoreData(merged?.length > 9);
             } else {
               setShowNewItemIndicator(true)
               const bd = await workOrderService.getLocationWorkOrder(qrValue, selectedFilter, true, page);
@@ -222,8 +220,7 @@ if(selectedFilter == "OPEN" && !qrValue){
               } else {
                 handleDataUpdate(merged || []);
               }
-              
-              setHasMoreData(merged?.length === 10);
+              setHasMoreData(merged?.length > 9);
             }
             break;
           case "ME":
@@ -236,7 +233,7 @@ if(selectedFilter == "OPEN" && !qrValue){
           } else {
             handleDataUpdate(response || []);
           }
-          setHasMoreData(response?.length === 10 || response?.length === 20);
+          setHasMoreData(response?.length === 20 || response?.length === 20);
         }
       } else {
         if (screenType === "OW") {
@@ -249,7 +246,7 @@ if(selectedFilter == "OPEN" && !qrValue){
 
           //   }
           // }
-          response = await workOrderService.getAllWorkOrders(selectedFilter, flag, page);
+          response = await workOrderService.getAllWorkOrders(selectedFilter,selectedFlag, page);
           if (isLoadMore) {
             setWorkOrders(prev => [...prev, ...(response.data || [])]);
           } else {
@@ -313,7 +310,7 @@ if(selectedFilter == "OPEN" && !qrValue){
       //   }
       // }
       fetchData(0, false);
-    }, [qrValue, wotype, flag, selectedFilter])
+    }, [qrValue, wotype, selectedFlag, selectedFilter])
   );
 useEffect(() => {
   if (prevQrValueRef.current !== qrValue) {
@@ -396,7 +393,10 @@ useEffect(() => {
       />
     );
   };
+  // position for dropdown - adjust to your layout or measure dynamically
+  const dropdownPosition = { top: 120, left: 10, width: 140 };
 
+  
 const handleAddClick =() =>{
   if(!isOffline){
     setPopUpModel({
@@ -418,12 +418,12 @@ const handleAddClick =() =>{
         style={{ backgroundColor: colors.header }}>
         {/* Left: Flag & Filter */}
         <View className="flex flex-row items-center space-x-3">
-          <TouchableOpacity
+         <TouchableOpacity
             style={[styles.button, { backgroundColor: colors.button, borderColor: 'gray' }]}
-            onPress={toggleFlag}
-          >
+            onPress={() => setDropdownVisible(true)}
+      >
             <Icon name="flag" size={17} color={flag ? 'red' : colors.icon} />
-          </TouchableOpacity>
+      </TouchableOpacity>
 
           <TouchableOpacity
             onPress={() => setFilterVisible(true)}
@@ -432,10 +432,19 @@ const handleAddClick =() =>{
             <Icon name="filter" size={17} color={colors.icon} />
             <Text style={{ color: colors.icon, marginLeft: 5 }}>Filter</Text>
           </TouchableOpacity>
+          
         </View>
+        
 
         {/* Center: Status */}
-        <Text style={{ color: colors.whiteText, fontWeight: '600', fontSize: 18 }}>{selectedFilter}</Text>
+<View style={{ alignItems: "center" }}>
+  <Text style={{ color: colors.whiteText, fontWeight: "600", fontSize: 18 }}>
+    {selectedFilter}
+  </Text>
+  <Text style={{ color: colors.whiteText, fontSize: 12, opacity: 0.5,textAlign:"center" }}>
+    {`   `}({selectedFlag})   {/* <- replace with your variable */}
+  </Text>
+</View>
 
         {/* Right: Add Button */}
         {ppmWorkorder.some((p) => p.includes('C')) && (
@@ -457,6 +466,14 @@ const handleAddClick =() =>{
           </TouchableOpacity>
         )}
       </View>
+     <CustomDropdown
+        nightMode={nightMode}
+        visible={dropdownVisible}
+        selectedValue={selectedFlag}
+        onSelect={(val) => {setSelectedFlag(val); setIsInitialLoad(true); }}
+        onClose={() => setDropdownVisible(false)}
+        dropdownPos={dropdownPosition}
+      />
 
       {/* New Item Indicator */}
       <NewItemIndicator isVisible={showNewItemIndicator} uuid={qrValue} />
