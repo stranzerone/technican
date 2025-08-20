@@ -28,7 +28,6 @@ const OfflineSyncCard = ({
       onEnableOffline();
     }
   };
-  console.log(syncStatus,fetchingOffline,'thsi are values on home')
 
   const [user,setUser]  = useState()
  useEffect(() => {

@@ -293,9 +293,7 @@ const StoreSociety = async() =>{
 
     fetchLogo(); // Call the function to fetch logo
     StoreSociety()
-    console.log(users.length,teams.length,"this is lengt")
     if (!users?.length || !teams?.length) {
-      console.log("dispatching users and teams")
       dispatch(fetchAllTeams());
       dispatch(fetchAllUsers());
     }

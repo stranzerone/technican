@@ -112,7 +112,6 @@ const TextCard = ({ item, onUpdate, editable, type, wo, as }) => {
             onChangeText={setValue}
             keyboardType={type === "number" ? "numeric" : "default"}
             onBlur={() => {
-              console.log("Input blur → trigger API");
               callUpdateAPI();
             }}
             placeholder={

@@ -138,7 +138,6 @@ const isFocused = useIsFocused();
       setScanned(false);
     }
   };
-console.log(isFocused,'this is focsed')
   return (
     <SafeAreaView style={styles.safeArea}>
       {isFocused  && !scanned && (

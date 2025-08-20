@@ -40,7 +40,7 @@ const [popUpConfig,setPopupConfig]  = useState({visible:false})
   useEffect(() => {
     setLoading(true);
     loadBuggyList();
-    if (sequence !== 'HK') loadAssetDescription();
+   loadAssetDescription();
   }, [uuid]);
 
   useEffect(() => {
@@ -59,13 +59,12 @@ const [popUpConfig,setPopupConfig]  = useState({visible:false})
 
   const loadBuggyList = async () => {
     try {
-      let result = sequence === 'HK' ? [] : await workOrderService.getInstructionsForWo({
+      let result =  await workOrderService.getInstructionsForWo({
         asset_uuid: wo.asset_uuid,
         ref_uuid: uuid,
         ref_type: 'WO',
       });
      if(result.isEmpty){
-      console.log("is Empty")
     //   setPopupConfig({
     //   visible:true,
     //   type: 'hint',

@@ -185,7 +185,6 @@ const ComplaintsScreen = ({route}) => {
       }
       
       const response = await complaintService.getAllComplaints();
-      console.log(response,'this are complaints on response')
       handleDataUpdate(response.data || []);
     } catch {
       if (isInitialLoad) {

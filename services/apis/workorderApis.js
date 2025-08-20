@@ -166,7 +166,6 @@ export const workOrderService = {
 
   getAllWorkOrders: async (selectedFilter, flag, page_no = 0) => {
     const user = await Common.getLoggedInUser()
-console.log(flag,'this is value of flag')
     const params = {
       site_id: user.data.societyId,
       breakdown1: false,
@@ -182,11 +181,9 @@ if (flag !== "All") {
   params.flag_delay = (flag === "Delayed");
 }
 
-    console.log(params,'this are params api called')
     const url = workOrderService.appendParamsInUrl(`${API_URL}/v3/workorder/filter`, params);
     const headers = await Util.getCommonAuth()
     const response = await ApiCommon.getReq(url, headers, params);
-    console.log(response,'this is response')
 // ⏱️ Add 7-second delay before returning response
 // await new Promise(resolve => setTimeout(resolve, 7000));
 return response;
@@ -293,7 +290,7 @@ return response;
     return await ApiCommon.getReq(url, headers, params);
   },
 
-  getAssetWorkOrder: async (qrValue, selectedFilter, breakdown,page) => {
+  getAssetWorkOrder: async (qrValue, selectedFilter, breakdown,page,flag) => {
     let user = await Common.getLoggedInUser()
     const params = {
       asset_uuid: qrValue,
@@ -309,6 +306,9 @@ return response;
       "api-token": user.data.api_token,
       "user-id": user.data.id
     };
+    if (flag !== "All") {
+  params.flag_delay = (flag === "Delayed");
+}
     const url = workOrderService.appendParamsInUrl(`${API_URL}/v3/workorder/assigned/asset?`, params);
     const headers = await Util.getCommonAuth()
     const response = await ApiCommon.getReq(url, headers, params);
@@ -317,7 +317,7 @@ return response;
 
 
 
-  getLocationWorkOrder: async (uuid, status, breakdownActive,page) => {
+  getLocationWorkOrder: async (uuid, status, breakdownActive,page,flag) => {
     let user = await Common.getLoggedInUser()
     const params = {
       location_uuid: uuid,
@@ -333,6 +333,9 @@ return response;
       "api-token": user.data.api_token,
       "user-id": user.data.id
     };
+    if (flag !== "All") {
+  params.flag_delay = (flag === "Delayed");
+}
     const url = workOrderService.appendParamsInUrl(`${API_URL}/v3/workorder/assigned/location?`, params);
     const headers = await Util.getCommonAuth()
     const response = await ApiCommon.getReq(url, headers, params);
@@ -391,30 +394,7 @@ return response;
 
 
 
-  getWorkOrders: async (selectedFilter, flag, page) => {
-
-
-    let user = await Common.getLoggedInUser()
-
-    const params = {
-      site_id: societyId,
-      breakdown1: false,
-      breakdown2: false,
-      breakdown: false,
-      page_no: page,
-      Status: selectedFilter,
-      user_id: user.data.id,
-
-      'api-token': apiToken,
-    };
-
-    if (flag) {
-      params.flag_delay = flag;
-    }
-    const url = workOrderService.appendParamsInUrl(`${API_URL}/v3/workorder/filter`, params);
-    const headers = await Util.getCommonAuth()
-    return await ApiCommon.getReq(url, headers);
-  },
+  
 
 
   markAsCompleteWo: async ({ item, remark,type="COMPLETED"}) => {
@@ -430,26 +410,41 @@ return response;
       const status = storedStatuses?.find(item => item.Name === statusName);
       return status ? status.uuid : ""; // Return found UUID or empty string if not found
     };
-    const payload = {
-    _uh: JSON.stringify([
-    {
-      t: moment().format("YYYY-MM-DD HH:mm:ss"), 
-      s: type,                            
-      u: user.data.id,                          
-    },
-  ]), 
-      Status: type,
-      closed_by: user.data.id,
-      completed_at: new Date().toISOString().replace("T", " ").split(".")[0],
-      site_uuid: parsedSocietyInfo,
-      status_uuid: getStatusUuid(type),
-      updated_at: new Date().toISOString().replace("T", " ").split(".")[0],
-      updated_by: user.data.id,
-      instruction_remark: remark,
-      uuid: item.uuid,
-    };
+
+// Parse existing _uh
+const existingUh = item._uh ? JSON.parse(item._uh) : [];
+
+// Create new entry
+const newUhEntry = {
+  t: moment().format("YYYY-MM-DD HH:mm:ss"),
+  s: item.Status,  // previous status
+  s1: type,        // new status
+  u: user.data.id,
+  r: remark,
+};
+
+// Push the new entry
+existingUh.push(newUhEntry);
+
+// Build payload
+const payload = {
+  ...(type !== "COMPLETED" && { _uh: JSON.stringify(existingUh) }),
+  Status: type,
+  closed_by: user.data.id,
+  completed_at: new Date().toISOString().replace("T", " ").split(".")[0],
+  site_uuid: parsedSocietyInfo,
+  status_uuid: getStatusUuid(type),
+  updated_at: new Date().toISOString().replace("T", " ").split(".")[0],
+  updated_by: user.data.id,
+  instruction_remark: remark,
+  uuid: item.uuid,
+};
+
+
      await updateWorkOrderInFile(item.uuid,type)
-    return await ApiCommon.putReq(url, payload, headers);
+    const resp = await ApiCommon.putReq(url, payload, headers);
+    console.log(resp.payload,'thease are both')
+    return resp
   },
 
 
@@ -550,6 +545,7 @@ return response;
     } else if(!isRemark) {
       await updateInstructionInFile(payload.WoUuId, payload.id, payload.result, false)
     }
+    console.log(response,'this is response fo inst')
     return response
   },
 
@@ -615,77 +611,84 @@ return response;
   },
 
 
-  addPdfToServerInstruction: async (uri, paylod,isConnected) => {
-    let user = await Common.getLoggedInUser()
-const extension = uri.split('.').pop().toLowerCase();
-const isImage = ['jpg', 'jpeg', 'png', 'heic', 'webp'].includes(extension);
-const isPdf = extension === 'pdf';
+addPdfToServerInstruction: async (uri, payload, isConnected) => {
+  try {
+    let user = await Common.getLoggedInUser();
+    console.log(uri, 'this is uri');
 
-let base64Image = null;
+    const extension = uri.split('.').pop().toLowerCase();
+    const isImage = ['jpg', 'jpeg', 'png', 'heic', 'webp'].includes(extension);
+    const isPdf = extension === 'pdf';
+    const isExcel = ['xlsx', 'xls'].includes(extension);
 
-if (isImage) {
-  base64Image = await workOrderService.compressAndConvertToBase64(uri);
-} else if (isPdf) {
+    // File setup
+    const fileName = `${Date.now()}.${extension}`;
+    const mimeType = isImage
+      ? `image/jpeg`
+      : isPdf
+      ? `application/pdf`
+      : isExcel
+      ? `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`
+      : '';
 
-  // If you want PDF as base64 — you can also do:
-  base64Image = await FileSystem.readAsStringAsync(uri, {
-    encoding: FileSystem.EncodingType.Base64,
-  });
-} else {
-  console.log('Unsupported file type:', extension);
-}
+    const formData = new FormData();
+    let base64Data = null;
 
-// Build FormData
-const formData = new FormData();
-
-const fileName = `${Date.now()}.${extension}`;
-const mimeType = isImage
-  ? `image/jpeg`
-  : isPdf
-  ? `application/pdf`
-  : '';
-
-if (base64Image) {
-  formData.append('name', fileName);
-  formData.append('type', 'instruction'); // Your existing type field
-  formData.append('file', base64Image);   // sending base64
-}
-
-
-         formData.append('user-id', user.data.id);
-         formData.append('api-token', user.data.api_token);
-    const url = `${API_URL3}/v1/society/${user.data.societyId}/publicupload`;
-    const headers = await Util.getCommonAuth()
-    let response;
-     if(isConnected){
-      response = await ApiCommon.postReq(url,paylod, headers, formData);
-     }else{
-       response = await ApiCommon.postReq(url,paylod, headers, uri);
-
-     }
-     //on on going to offline app release
-    await updateInstructionInFile(paylod.WoUuId, paylod.id, paylod.result, true)
-    if (isConnected) {
-      paylod.result = response.data.url
-
-      const responseUpdate = await workOrderService.updateInstruction(paylod)
-      return responseUpdate
+    if (isImage) {
+      // Compress & convert image to base64
+      base64Data = await workOrderService.compressAndConvertToBase64(uri);
+      formData.append('file', base64Data);
+    } else if (isPdf) {
+      // Convert PDF to base64
+      base64Data = await FileSystem.readAsStringAsync(uri, {
+        encoding: FileSystem.EncodingType.Base64,
+      });
+      formData.append('file', base64Data);
+    } else if (isExcel) {
+      // Send Excel as file blob, not base64
+      formData.append('file', {
+        uri,
+        type: mimeType,
+        name: fileName,
+      });
     } else {
-      return response
+      console.log('Unsupported file type:', extension);
+      return null;
     }
 
-    // if(response.url){
-    //   const payload = {
-    //     id:date.uuid,
-    //     result: response.url, 
-    //     remark:""
-    //   }
+    // Common fields
+    formData.append('name', fileName);
+    formData.append('type', 'instruction');
+    formData.append('user-id', user.data.id);
+    formData.append('api-token', user.data.api_token);
 
-    //   const response = await workOrderService.updateInstruction(payload)
-    //   console.log(response.data,'this is response for update instruction after getting url')
-    // }
+    const url = `${API_URL3}/v1/society/${user.data.societyId}/publicupload`;
+    const headers = await Util.getCommonAuth();
 
-  },
+    let response;
+    if (isConnected) {
+      response = await ApiCommon.postReq(url, payload, headers, formData);
+    } else {
+      // Offline: send only URI
+      response = await ApiCommon.postReq(url, payload, headers, uri);
+    }
+
+
+    // Update offline storage
+    await updateInstructionInFile(payload.WoUuId, payload.id, payload.result, true);
+
+    if (isConnected) {
+      payload.result = response?.data?.url || '';
+      const responseUpdate = await workOrderService.updateInstruction(payload);
+      return responseUpdate;
+    } else {
+      return response;
+    }
+  } catch (err) {
+    console.error('Error uploading file:', err);
+    throw err;
+  }
+},
 
 
 

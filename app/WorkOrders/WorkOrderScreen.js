@@ -199,8 +199,8 @@ if(selectedFilter == "OPEN" && !qrValue){
           case "OW":
             if (wotype === "AS") {
               setShowNewItemIndicator(true)
-              const bd = await workOrderService.getAssetWorkOrder(qrValue, selectedFilter, true, page);
-              const wo = await workOrderService.getAssetWorkOrder(qrValue, selectedFilter, false, page);
+              const bd = await workOrderService.getAssetWorkOrder(qrValue, selectedFilter, true, page,selectedFlag);
+              const wo = await workOrderService.getAssetWorkOrder(qrValue, selectedFilter, false, page,selectedFlag);
               const merged = [...wo.data, ...bd.data];
               
               if (isLoadMore) {
@@ -211,8 +211,8 @@ if(selectedFilter == "OPEN" && !qrValue){
               setHasMoreData(merged?.length > 9);
             } else {
               setShowNewItemIndicator(true)
-              const bd = await workOrderService.getLocationWorkOrder(qrValue, selectedFilter, true, page);
-              const wo = await workOrderService.getLocationWorkOrder(qrValue, selectedFilter, false, page);
+              const bd = await workOrderService.getLocationWorkOrder(qrValue, selectedFilter, true, page,selectedFlag);
+              const wo = await workOrderService.getLocationWorkOrder(qrValue, selectedFilter, false, page,selectedFlag);
               const merged = [...wo.data, ...bd.data];
               
               if (isLoadMore) {

@@ -71,12 +71,7 @@ const CustomDropdown = ({
                     borderBottomColor: nightMode ? "#2E2E2E" : "#E5E7EB",
                   }}
                 >
-                  <Ionicons
-                    name={selected ? "radio-button-on" : "radio-button-off"}
-                    size={16}
-                    color={selected ? highlightColor : iconColor}
-                    style={{ marginRight: 10 }}
-                  />
+           
                   <Text
                     style={{
                       color: selected ? highlightColor : textColor,

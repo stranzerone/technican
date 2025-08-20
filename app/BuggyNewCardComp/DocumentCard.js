@@ -46,13 +46,7 @@ const DocumentCard = ({ item, onUpdate,as, editable,wo }) => {
         copyToCacheDirectory: true,
       });
 
-   if (result.assets?.[0]?.mimeType !== "application/pdf") {
-  Alert.alert(
-    "Format Not Supported",
-    "Please select a PDF file.",
-    [{ text: "OK" }]
-  );
-}else{
+
       if (!result.canceled && result.assets?.[0]?.uri) {
         const fileSizeInMB = (result.assets?.[0]?.size || 0) / (1024 * 1024);
         if (fileSizeInMB > 10) {
@@ -87,7 +81,7 @@ const DocumentCard = ({ item, onUpdate,as, editable,wo }) => {
             }
           }
       }
-    }
+    
     } catch (error) {
       console.log(error,'this is error')
     } finally {

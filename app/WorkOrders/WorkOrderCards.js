@@ -82,7 +82,6 @@ const as = workOrder?.as || {};
 
   const workOrderClick = () => {
     if (instructionPermissions?.some((permission) => permission.includes('R'))) {
-      console.log(workOrderReadPermission,uuid,wo?.status,"this are all permisssoin")
       if (workOrderReadPermission || uuid || (typeof wo?.status === 'string' && wo.status === 'OPEN') ) {
         navigation.navigate('BuggyListTopTabs', {
           workOrder: wo.uuid, // Use wo.uuid
@@ -93,7 +92,6 @@ const as = workOrder?.as || {};
           restrictedTime: restrictedTime
         });
       } else {
-        console.log("else nav")
         navigation.navigate("NewScanPageWo");
       }
     }
