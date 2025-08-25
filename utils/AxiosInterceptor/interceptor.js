@@ -46,12 +46,12 @@ export const Interceptor = {
       { route: '/addComplaint', method: "POST" }
     ];
 
-    const mapWorkorders = (ids = [], breakdown = false, Status = "OPEN", flag) => {
+    const mapWorkorders = (ids = [], breakdown, Status = "OPEN", flag) => {
       return ids
         .map(id => {
           const wo = ch_workorders[id];
-
-          return wo && wo.Status === Status
+    
+          return wo && wo.Status === Status && wo.breakdown == breakdown
             ? (
               flag === undefined
                 // ✅ if flag not given → just return wo
@@ -101,9 +101,9 @@ export const Interceptor = {
 
         case url.includes('/v3/workorder/filter'):
           const selectedFilter = params?.Status?.toString();
-          const skip = params?.skip?.toString()
+          const page = params?.page_no?.toString()
           const flagFilter = params?.flag_delay
-          return { ...responseTemplate, data: mapAllWorkorders(selectedFilter, flagFilter).slice(0 + skip, 20 + skip) };
+          return { ...responseTemplate, data: mapAllWorkorders(selectedFilter, flagFilter) };
 
         case url.includes('/v3/workorder/assigned/asset?'):
           const assetBreakdown = params?.breakdown
@@ -111,7 +111,10 @@ export const Interceptor = {
           const assetIDs = ch_maps[assetIDKey] || [];
           const assetStatus = params?.Status
           const assetFlag = params?.flag_delay
-          return { ...responseTemplate, data: mapWorkorders(assetIDs, assetBreakdown, assetStatus, assetFlag) };
+          const AssetPage = params?.page_no?.toString()
+
+          if(asse)
+          return { ...responseTemplate, data: mapWorkorders(assetIDs, assetBreakdown, assetStatus, assetFlag)};
 
         case url.includes('/v3/workorder/assigned/location'):
           const locationIDKey = params?.location_uuid?.toString(); // Ensure key is string
@@ -119,7 +122,9 @@ export const Interceptor = {
           const locationIDs = ch_maps[locationIDKey];
           const locationStatus = params?.Status
           const locationFlag = params?.flag_delay
-          return { ...responseTemplate, data: mapWorkorders(locationIDs, null, locationStatus, locationFlag) };
+          const LocationPage = params?.page_no?.toString()
+
+          return { ...responseTemplate, data: mapWorkorders(locationIDs, locationBreakdown, locationStatus, locationFlag) };
 
         case url.includes('/v3/insts'):
           if (ch_workorders[params.ref_uuid]) {

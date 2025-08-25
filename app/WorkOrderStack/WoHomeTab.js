@@ -393,6 +393,7 @@ const getOpenWoLength = async () => {
     cloudTranslateY={cloudTranslateY}
     cloudOpacity={cloudOpacity}
     syncQueues={syncQueues}
+    isOffline={isOffline}
   />
 )}
 
