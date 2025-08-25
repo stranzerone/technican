@@ -79,7 +79,7 @@ const [popUpConfig,setPopupConfig]  = useState({visible:false})
      }
 
     } catch (error) {
-      setError(error.message || 'Something went wrong');
+      console.error(error.message || 'Something went wrong');
     } finally {
       setLoading(false);
     }
@@ -90,7 +90,7 @@ const [popUpConfig,setPopupConfig]  = useState({visible:false})
       const response = await workOrderService.getWoInfo(uuid);
       setAssetDescription(response?.data[0]?.wo.Description || 'No description available.');
     } catch (error) {
-      setError(error.message || 'Error fetching asset description.');
+      console.error(error.message || 'Error fetching asset description.');
     }
   };
 
@@ -127,16 +127,7 @@ if (loading) return (
     <Loader />
   </View>
 );
-  if (error) {
-    return (
-      <View style={[styles.errorContainer, { backgroundColor: nightMode ? '#121212' : '#f0f4f7' }]}>
-        <Text style={[styles.errorText, { color: nightMode ? '#FF6B6B' : 'red' }]}>{error}</Text>
-        <TouchableOpacity onPress={handleRefreshData} style={styles.refreshButton}>
-          <Text style={styles.refreshButtonText}>Try Again</Text>
-        </TouchableOpacity>
-      </View>
-    );
-  }
+
 
   return (
     <View style={[styles.pageWrapper, { backgroundColor: nightMode ? '#121212' : '#f0f4f7' }]}>

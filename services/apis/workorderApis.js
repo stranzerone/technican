@@ -417,8 +417,8 @@ const existingUh = item._uh ? JSON.parse(item._uh) : [];
 // Create new entry
 const newUhEntry = {
   t: moment().format("YYYY-MM-DD HH:mm:ss"),
-  s: item.Status,  // previous status
-  s1: type,        // new status
+  s1: item.Status,    // current status
+  s: type,             // new status
   u: user.data.id,
   r: remark,
 };
@@ -436,14 +436,14 @@ const payload = {
   status_uuid: getStatusUuid(type),
   updated_at: new Date().toISOString().replace("T", " ").split(".")[0],
   updated_by: user.data.id,
-  instruction_remark: remark,
   uuid: item.uuid,
 };
-
+if(type=="COMPLETED"){
+ payload.instruction_remark = remark
+}
 
      await updateWorkOrderInFile(item.uuid,type)
     const resp = await ApiCommon.putReq(url, payload, headers);
-    console.log(resp.payload,'thease are both')
     return resp
   },
 
@@ -545,7 +545,6 @@ const payload = {
     } else if(!isRemark) {
       await updateInstructionInFile(payload.WoUuId, payload.id, payload.result, false)
     }
-    console.log(response,'this is response fo inst')
     return response
   },
 
@@ -614,7 +613,6 @@ const payload = {
 addPdfToServerInstruction: async (uri, payload, isConnected) => {
   try {
     let user = await Common.getLoggedInUser();
-    console.log(uri, 'this is uri');
 
     const extension = uri.split('.').pop().toLowerCase();
     const isImage = ['jpg', 'jpeg', 'png', 'heic', 'webp'].includes(extension);

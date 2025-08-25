@@ -148,7 +148,7 @@ const WorkOrderPage = ({ route }) => {
   const [removingItems, setRemovingItems] = useState(new Set());
   const [showNewItemIndicator, setShowNewItemIndicator] = useState(false);
 const prevQrValueRef = useRef(null);
-const [selectedFlag, setSelectedFlag] = useState("All");
+const [selectedFlag, setSelectedFlag] = useState("No Delay");
 const [dropdownVisible, setDropdownVisible] = useState(false);
   const navigation = useNavigation();
   const dispatch = useDispatch();
@@ -185,7 +185,7 @@ const [dropdownVisible, setDropdownVisible] = useState(false);
       setLoadingMore(true);
     }else  {
 setLoading(true);
-await new Promise(resolve => setTimeout(resolve, 2000)); // wait 2 seconds
+// await new Promise(resolve => setTimeout(resolve, 2000)); // wait 2 seconds
 if(selectedFilter == "OPEN" && !qrValue){
 // setLoading(false);
 }

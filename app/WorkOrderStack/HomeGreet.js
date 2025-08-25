@@ -273,9 +273,10 @@ const OfflineSyncCard = ({
           {/* Status Indicator */}
           <View style={{ alignItems: "center" }}>
             {!fetchingOffline && queueLenghtFile === 0 ? (
-              <Animated.View style={{ transform: [{ scale: tickAnimation }] }}>
-                <Feather name={!count?"cloud-off":"check-circle"} size={24} color="white" />
-              </Animated.View>
+             <Animated.View style={{ transform: [{ scale: fetchingOffline ? tickAnimation : 1 }] }}>
+  <Feather name={!count ? "cloud-off" : "check-circle"} size={24} color="white" />
+</Animated.View>
+
             ) : (
               <Animated.View
                 style={{

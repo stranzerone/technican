@@ -9,7 +9,7 @@ import {
 } from "react-native";
 import Ionicons from "react-native-vector-icons/Ionicons";
 
-const DROPDOWN_OPTIONS = ["All", "Delayed", "Non Delayed"];
+const DROPDOWN_OPTIONS = ["All", "Delayed", "No Delay"];
 
 const CustomDropdown = ({
   nightMode = false,

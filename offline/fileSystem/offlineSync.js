@@ -40,23 +40,19 @@ setSyncQueues(true)
         setQueueLength(queueLength --)
         removeFromQueue("queueData", item.id); // Remove from queue after successful sync
       } else {
-        console.warn(`⚠️ Sync failed for ${item.url} with status ${response.status}`);
         updatedQueue.push(item); // Add back failed request
         Toast.show({
           type: 'error',
           text1: '❌ Sync Failed',
-          text2: `Status ${response.status}: ${item.id}`,
           position: 'top',
           visibilityTime: 4000,
         });
       }
     } catch (err) {
-      console.warn("❌ Sync error:", item.url, err.message);
       updatedQueue.push(item); // Add back failed request
       Toast.show({
         type: 'error',
         text1: '❌ Sync Error',
-        text2: `Error: ${item.url}`,
         position: 'top',
         visibilityTime: 4000,
       });

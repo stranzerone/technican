@@ -20,14 +20,13 @@ import { workOrderService } from "../../services/apis/workorderApis";
 import { usePermissions } from "../GlobalVariables/PermissionsContext";
 import CheckboxCardHeader from "./TopRow";
 
-const FileCard = ({ item, onUpdate,as, editable,wo }) => {
+const FileCard = ({ item, onUpdate,as, editable,wo,index }) => {
   const { nightMode } = usePermissions();
   const [capturedImage, setCapturedImage] = useState(item.result || null);
   const [loading, setLoading] = useState(false);
   const [modalVisible, setModalVisible] = useState(false);
   const updatedTime = useConvertToSystemTime(item?.updated_at);
   const navigation = useNavigation();
-
   const backgroundColor = editable
     ? capturedImage
       ? nightMode ? "#254D32" : "#DFF6DD"
@@ -129,7 +128,7 @@ const FileCard = ({ item, onUpdate,as, editable,wo }) => {
 
       <View className="flex-row mb-3">
         <Text className="font-bold text-md mr-2" style={{ color: textColor }}>
-          {item.order}.
+          {index+1}.
         </Text>
         <Text style={[styles.title, { color: textColor, flex: 1 }]} numberOfLines={2}>
           {item.title}

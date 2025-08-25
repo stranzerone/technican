@@ -40,7 +40,6 @@ const as = workOrder?.as || {};
 
   const { ppmAsstPermissions, instructionPermissions, nightMode } = usePermissions();
   const workOrderReadPermission = ppmAsstPermissions?.some((p) => p.includes("R"));
-
   useEffect(() => {
     const delTime = wo.wo_restriction_time;
     const dueDateStr = wo["Due Date"];
@@ -88,7 +87,7 @@ const as = workOrder?.as || {};
           wo: wo,            // Pass the safer wo object
           as: as,
           previousScreen: previousScreen,
-          restricted: restricted,
+          restricted: wo.flag_delay,
           restrictedTime: restrictedTime
         });
       } else {
@@ -188,8 +187,8 @@ const cardBgColor = workOrderReadPermission || uuid
                 <Text style={{ color: '#065F46', fontSize: 10, fontWeight: 'bold' }}>HK</Text>
               </View>
             )}
-            {woRestrictionTime != null && (
-              <Icon name={restricted ? "flag" : "clock-o"} size={14} color={restricted ? "#EF4444" : (nightMode ? '#9CA3AF' : '#6B7280')} />
+            {wo.flag_delay != null && (
+              <Icon name={wo.flag_delay ? "flag" : "clock-o"} size={14} color={restricted ? "#EF4444" : (nightMode ? '#9CA3AF' : '#6B7280')} />
             )}
           </View>
 

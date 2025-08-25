@@ -17,7 +17,7 @@ import { usePermissions } from '../GlobalVariables/PermissionsContext';
 import { workOrderService } from '../../services/apis/workorderApis';
 import { useNavigation } from '@react-navigation/native';
 
-const STATUS_OPTIONS = ['STARTED','HOLD', 'CANCELLED', 'REOPEN'];
+const STATUS_OPTIONS = ['STARTED', 'HOLD', 'CANCELLED', 'REOPEN'];
 const SCREEN_HEIGHT = Dimensions.get('window').height;
 
 const CancelWorkorderModal = ({
@@ -31,8 +31,8 @@ const CancelWorkorderModal = ({
   wo,
 }) => {
   const { nightMode } = usePermissions();
-   const [updating, setUpdating] = useState(false);
-   const [success, setSuccess] = useState(false);
+  const [updating, setUpdating] = useState(false);
+  const [success, setSuccess] = useState(false);
   // Theme colors
   const colors = {
     background: nightMode ? '#1E1E1E' : '#FFFFFF',
@@ -50,38 +50,38 @@ const CancelWorkorderModal = ({
   const [selectedStatus, setSelectedStatus] = useState(wo?.Status || '');
   const [dropdownVisible, setDropdownVisible] = useState(false);
   const [activeTab, setActiveTab] = useState('update'); // 'update' | 'history'
-const navigation = useNavigation()
+  const navigation = useNavigation()
   useEffect(() => {
     setSelectedStatus(wo?.Status || '');
   }, [wo?.Status]);
-const isStatusEnabled = (option) => {
-  const current = wo?.Status?.toUpperCase() || '';
+  const isStatusEnabled = (option) => {
+    const current = wo?.Status?.toUpperCase() || '';
 
-  // Always hide COMPLETED
-  if (option === 'COMPLETED') return false;
+    // Always hide COMPLETED
+    if (option === 'COMPLETED') return false;
 
-  switch (current) {
-    case 'HOLD':
-      // From HOLD → can go to STARTED, HOLD, CANCELLED
-      return ['STARTED', 'HOLD', 'CANCELLED'].includes(option);
+    switch (current) {
+      case 'HOLD':
+        // From HOLD → can go to STARTED, HOLD, CANCELLED
+        return ['STARTED', 'HOLD', 'CANCELLED'].includes(option);
 
-    case 'STARTED':
-      // From STARTED → can go to HOLD, STARTED, CANCELLED
-      return ['STARTED', 'HOLD', 'CANCELLED'].includes(option);
+      case 'STARTED':
+        // From STARTED → can go to HOLD, STARTED, CANCELLED
+        return ['STARTED', 'HOLD', 'CANCELLED'].includes(option);
 
-    case 'CANCELLED':
-      // From CANCELLED → only REOPEN
-      return option === 'REOPEN';
+      case 'CANCELLED':
+        // From CANCELLED → only REOPEN
+        return option === 'REOPEN';
 
-    case 'OPEN':
-      // From OPEN → only HOLD, CANCELLED
-      return ['HOLD', 'CANCELLED'].includes(option);
+      case 'OPEN':
+        // From OPEN → only HOLD, CANCELLED
+        return ['HOLD', 'CANCELLED'].includes(option);
 
-    default:
-      // Fallback: allow everything except same and empty
-      return option !== current && option !== '';
-  }
-};
+      default:
+        // Fallback: allow everything except same and empty
+        return option !== current && option !== '';
+    }
+  };
 
 
   const canSubmit =
@@ -90,8 +90,9 @@ const isStatusEnabled = (option) => {
   const onConfirm = async () => {
     try {
       if (!canSubmit) return;
-  setUpdating(true);
-      const response = await workOrderService.markAsCompleteWo({        item: wo,
+      setUpdating(true);
+      const response = await workOrderService.markAsCompleteWo({
+        item: wo,
         remark: reason,
         type: selectedStatus,
       });
@@ -105,12 +106,11 @@ const isStatusEnabled = (option) => {
       }
     } catch (error) {
       console.log('Error updating workorder:', error);
-      } finally {
-       setUpdating(false);
+    } finally {
+      setUpdating(false);
     }
-    
-  };
 
+  };
   return (
     <Modal animationType="slide" transparent visible={visible} onRequestClose={onClose}>
       <View
@@ -225,63 +225,63 @@ const isStatusEnabled = (option) => {
                   />
                 </TouchableOpacity>
 
-            {dropdownVisible && (
-  <View
-    style={{
-      borderWidth: 1,
-      borderColor: colors.border,
-      borderRadius: 12,
-      backgroundColor: colors.dropdownBg,
-      marginBottom: 14,
-      maxHeight: 140,
-    }}
-  >
-    <ScrollView nestedScrollEnabled>
-      {STATUS_OPTIONS.filter(
-        (option) => option !== wo?.Status?.toUpperCase() && isStatusEnabled(option)
-      ).map((option, index, arr) => {
-        const selected = selectedStatus === option;
-        return (
-          <TouchableOpacity
-            key={option}
-            onPress={() => {
-              setSelectedStatus(option);
-              setDropdownVisible(false);
-            }}
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              paddingVertical: 12,
-              paddingHorizontal: 14,
-              backgroundColor: selected
-                ? nightMode
-                  ? '#2A3A5A'
-                  : '#EEF6FF'
-                : 'transparent',
-              borderBottomWidth: index === arr.length - 1 ? 0 : 1,
-              borderBottomColor: colors.border,
-            }}
-          >
-            <Ionicons
-              name={selected ? 'mark' : 'ellipse'}
-              size={15}
-              color={selected ? colors.primary : colors.text}
-              style={{ marginRight: 10 }}
-            />
-            <Text
-              style={{
-                color: colors.text,
-                fontWeight: selected ? '600' : '500',
-              }}
-            >
-              {option}
-            </Text>
-          </TouchableOpacity>
-        );
-      })}
-    </ScrollView>
-  </View>
-)}
+                {dropdownVisible && (
+                  <View
+                    style={{
+                      borderWidth: 1,
+                      borderColor: colors.border,
+                      borderRadius: 12,
+                      backgroundColor: colors.dropdownBg,
+                      marginBottom: 14,
+                      maxHeight: 140,
+                    }}
+                  >
+                    <ScrollView nestedScrollEnabled>
+                      {STATUS_OPTIONS.filter(
+                        (option) => option !== wo?.Status?.toUpperCase() && isStatusEnabled(option)
+                      ).map((option, index, arr) => {
+                        const selected = selectedStatus === option;
+                        return (
+                          <TouchableOpacity
+                            key={option}
+                            onPress={() => {
+                              setSelectedStatus(option);
+                              setDropdownVisible(false);
+                            }}
+                            style={{
+                              flexDirection: 'row',
+                              alignItems: 'center',
+                              paddingVertical: 12,
+                              paddingHorizontal: 14,
+                              backgroundColor: selected
+                                ? nightMode
+                                  ? '#2A3A5A'
+                                  : '#EEF6FF'
+                                : 'transparent',
+                              borderBottomWidth: index === arr.length - 1 ? 0 : 1,
+                              borderBottomColor: colors.border,
+                            }}
+                          >
+                            <Ionicons
+                              name={selected ? 'mark' : 'ellipse'}
+                              size={15}
+                              color={selected ? colors.primary : colors.text}
+                              style={{ marginRight: 10 }}
+                            />
+                            <Text
+                              style={{
+                                color: colors.text,
+                                fontWeight: selected ? '600' : '500',
+                              }}
+                            >
+                              {option}
+                            </Text>
+                          </TouchableOpacity>
+                        );
+                      })}
+                    </ScrollView>
+                  </View>
+                )}
 
                 {/* Reason Input */}
                 <Text style={{ color: colors.text, fontWeight: '600', marginBottom: 6 }}>
@@ -311,80 +311,82 @@ const isStatusEnabled = (option) => {
                 </Text>
 
                 {/* Action Button */}
-             {success ? (
-  <View
-    style={{
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
-      paddingVertical: 14,
-      borderRadius: 10,
-      backgroundColor: 'green',
-      marginTop: 12,
-    }}
-  >
-    <FontAwesome name="check" size={16} color="#fff" />
-    <Text style={{ color: '#fff', fontWeight: '600', fontSize: 16, marginLeft: 6 }}>
-      Update Successful
-    </Text>
-  </View>
-) : (
-  <TouchableOpacity
-    onPress={onConfirm}
-    disabled={!canSubmit || updating}
-    activeOpacity={0.8}
-    style={{
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
-      paddingVertical: 14,
-      borderRadius: 10,
-      backgroundColor: canSubmit ? colors.primary : colors.primaryLight,
-      marginTop: 12,
-    }}
-  >
-    {updating ? (
-      <ActivityIndicator size="small" color="#fff" />
-    ) : (
-      <>
-        <FontAwesome name={canSubmit ? 'edit' : 'ban'} size={14} color="#fff" />
-        <Text style={{ color: '#fff', fontWeight: '600', fontSize: 16, marginLeft: 6 }}>
-          Update Workorder
-        </Text>
-      </>
-    )}
-  </TouchableOpacity>
-)}
+                {success ? (
+                  <View
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      paddingVertical: 14,
+                      borderRadius: 10,
+                      backgroundColor: 'green',
+                      marginTop: 12,
+                    }}
+                  >
+                    <FontAwesome name="check" size={16} color="#fff" />
+                    <Text style={{ color: '#fff', fontWeight: '600', fontSize: 16, marginLeft: 6 }}>
+                      Update Successful
+                    </Text>
+                  </View>
+                ) : (
+                  <TouchableOpacity
+                    onPress={onConfirm}
+                    disabled={!canSubmit || updating}
+                    activeOpacity={0.8}
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      paddingVertical: 14,
+                      borderRadius: 10,
+                      backgroundColor: canSubmit ? colors.primary : colors.primaryLight,
+                      marginTop: 12,
+                    }}
+                  >
+                    {updating ? (
+                      <ActivityIndicator size="small" color="#fff" />
+                    ) : (
+                      <>
+                        <FontAwesome name={canSubmit ? 'edit' : 'ban'} size={14} color="#fff" />
+                        <Text style={{ color: '#fff', fontWeight: '600', fontSize: 16, marginLeft: 6 }}>
+                          Update Workorder
+                        </Text>
+                      </>
+                    )}
+                  </TouchableOpacity>
+                )}
 
               </ScrollView>
             ) : (
               // History Tab
               <ScrollView contentContainerStyle={{ paddingBottom: 20 }}>
-                {wo?._uh && (JSON.parse(wo?._uh)).map((history, index) => (
-   <View
-  key={index}
-  className={`
+{wo?._uh && (JSON.parse(wo._uh).slice().reverse()).map((history, index) => (
+                    <View
+                    key={index}
+                    className={`
     ${nightMode ? 'bg-gray-900 border-gray-700' : 'bg-white border-gray-200'} 
     rounded-2xl p-4 mb-3 shadow-sm border
   `}
->
-  {/* Status Change */}
-  <Text className={nightMode ? 'text-gray-100 font-semibold' : 'text-gray-900 font-semibold'}>
-    Changed status from {history.s} → {history.s1}
-  </Text>
+                  >
+                    {/* Status Change */}
+                  { history?.s1 ? <Text className={nightMode ? 'text-gray-100 font-semibold' : 'text-gray-900 font-semibold'}>
+                      Changed status from {history.s1} → {history.s}
+                    </Text>  :  <Text className={nightMode ? 'text-gray-100 font-semibold' : 'text-gray-900 font-semibold'}>
+                      Updated status to {history.s} 
+                    </Text>}
 
-  {/* Remark */}
-  {history.r ? (
-    <Text className={nightMode ? 'text-gray-300 text-sm mt-2' : 'text-gray-600 text-sm mt-2'}>
-      Remark: {history.r}
-    </Text>
-  ) : null}
+                    {/* Remark */}
+                    {history.r ? (
+                      <Text className={nightMode ? 'text-gray-300 text-sm mt-2' : 'text-gray-600 text-sm mt-2'}>
+                        Remark: {history.r}
+                      </Text>
+                    ) : null}
 
-  {/* Time */}
-  <Text className={nightMode ? 'text-gray-400 text-xs mt-3' : 'text-gray-500 text-xs mt-3'}>
-    {history.t}
-  </Text>
-</View>
+                    {/* Time */}
+                    <Text className={nightMode ? 'text-gray-400 text-xs mt-3' : 'text-gray-500 text-xs mt-3'}>
+                      {history.t}
+                    </Text>
+                  </View>
 
 
                 ))}

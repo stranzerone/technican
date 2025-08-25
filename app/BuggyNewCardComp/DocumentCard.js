@@ -19,7 +19,7 @@ import { usePermissions } from "../GlobalVariables/PermissionsContext";
 import CheckboxCardHeader from "./TopRow";
 import NetInfo from "@react-native-community/netinfo";
 
-const DocumentCard = ({ item, onUpdate,as, editable,wo }) => {
+const DocumentCard = ({ item, onUpdate, as, editable, wo, index }) => {
   const { nightMode } = usePermissions();
   const [selectedFile, setSelectedFile] = useState(null);
   const [uploadSuccess, setUploadSuccess] = useState(false);
@@ -39,7 +39,7 @@ const DocumentCard = ({ item, onUpdate,as, editable,wo }) => {
   const iconColor = nightMode ? "#A1A1AA" : "#1F2937";
 
   const handleUpload = async () => {
-    
+
     try {
       const result = await DocumentPicker.getDocumentAsync({
         type: "*/*",
@@ -53,37 +53,37 @@ const DocumentCard = ({ item, onUpdate,as, editable,wo }) => {
           Alert.alert("Error", "The selected file is too large. Please upload a file smaller than 10MB.");
           return;
         }
-  
+
         const formData = new FormData()
-         formData.append("name",result.assets?.[0]?.name)
-         formData.append("type",result.assets?.[0]?.mimeType)
-         formData.append("file",result.assets?.[0]?.uri)
+        formData.append("name", result.assets?.[0]?.name)
+        formData.append("type", result.assets?.[0]?.mimeType)
+        formData.append("file", result.assets?.[0]?.uri)
 
         const paylod = {
-          id:item.id,
-          result:result.assets?.[0]?.uri,
+          id: item.id,
+          result: result.assets?.[0]?.uri,
           WoUuId: item.ref_uuid,
 
-         }
-    const netState = await NetInfo.fetch();
-    const isConnected = netState.isConnected;
+        }
+        const netState = await NetInfo.fetch();
+        const isConnected = netState.isConnected;
 
 
 
         setSelectedFile(result);
         setIsUploading(true);
-  const response = await  workOrderService.addPdfToServerInstruction(result.assets?.[0]?.uri,paylod,isConnected,true)
+        const response = await workOrderService.addPdfToServerInstruction(result.assets?.[0]?.uri, paylod, isConnected, true)
         // const uploadResponse = await workOrderService.addPdfToServer(fileData, item.id, item.ref_uuid);
-       if (response && response.status === "success") {
-             setSelectedFile(result);
-            if (onUpdate) {
-              onUpdate(item.id,result.assets?.[0]?.uri );
-            }
+        if (response && response.status === "success") {
+          setSelectedFile(result);
+          if (onUpdate) {
+            onUpdate(item.id, result.assets?.[0]?.uri);
           }
+        }
       }
-    
+
     } catch (error) {
-      console.log(error,'this is error')
+      console.log(error, 'this is error')
     } finally {
       setIsUploading(false);
     }
@@ -107,11 +107,11 @@ const DocumentCard = ({ item, onUpdate,as, editable,wo }) => {
     }
   };
 
-const extractFileNameFromNewBill = (url) => {
-  const fileName = decodeURIComponent(url.split("/").pop() || "");
-  const match = fileName.match(/^(.*?\.pdf)/i); // match up to ".pdf"
-  return match ? match[1] : fileName || "Unnamed PDF";
-};
+  const extractFileNameFromNewBill = (url) => {
+    const fileName = decodeURIComponent(url.split("/").pop() || "");
+    const match = fileName.match(/^(.*?\.pdf)/i); // match up to ".pdf"
+    return match ? match[1] : fileName || "Unnamed PDF";
+  };
 
 
 
@@ -121,17 +121,17 @@ const extractFileNameFromNewBill = (url) => {
       style={[styles.inputContainer, { backgroundColor }]}
     >
       {/* Header */}
-<CheckboxCardHeader
-wo={wo}
-  as={as}
+      <CheckboxCardHeader
+        wo={wo}
+        as={as}
 
-  item={item}
-  nightMode={nightMode}
-  updatedTime={updatedTime}
-/>
+        item={item}
+        nightMode={nightMode}
+        updatedTime={updatedTime}
+      />
       {/* Title */}
       <View className="flex-row p-2">
-        <Text className="font-bold text-md mr-2" style={{ color: textColor }}>{item.order}.</Text>
+        <Text className="font-bold text-md mr-2" style={{ color: textColor }}>{index + 1}.</Text>
         <Text style={[styles.title, { color: textColor }]}>{item.title}</Text>
       </View>
 
@@ -151,9 +151,8 @@ wo={wo}
         ) : (
           <TouchableOpacity
             onPress={handleDownload}
-            className={`flex-row items-center ${
-              item.result ? "bg-[#074B7C]" : "bg-gray-400"
-            } px-4 py-2 rounded-md`}
+            className={`flex-row items-center ${item.result ? "bg-[#074B7C]" : "bg-gray-400"
+              } px-4 py-2 rounded-md`}
             disabled={!item.result && !selectedFile}
           >
             <FontAwesome name="download" size={16} color="#fff" />

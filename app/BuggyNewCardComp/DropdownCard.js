@@ -17,7 +17,7 @@ import useConvertToSystemTime from "../TimeConvertot/ConvertUtcToIst";
 import CheckboxCardHeader from "./TopRow";
 import RemarkCard from "./RemarkCard";
 import styles from "./styles";
-const DropdownCard = ({ item, onUpdate, as, editable, wo }) => {
+const DropdownCard = ({ item, onUpdate, as, editable, wo,index }) => {
   const { nightMode } = usePermissions();
   const updatedTime = useConvertToSystemTime(item?.updated_at);
   const [selectedValue, setSelectedValue] = useState(item.result || "");
@@ -78,7 +78,7 @@ const DropdownCard = ({ item, onUpdate, as, editable, wo }) => {
 
       <View className="flex-row px-2 mb-1">
         <Text className="font-bold text-base mr-2" style={{ color: textColor }}>
-          {item.order}.
+          {index+1}.
         </Text>
           <Text numberOfLines={4} style={[styles.title, { color: textColor }]}>{item.title}</Text>
       </View>

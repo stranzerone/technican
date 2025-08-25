@@ -34,7 +34,7 @@ const ProgressPage = ({ data, wo,canComplete,id,sequence,restricted }) => {
       });
 
 
-if(mandatoryItems.length === manCount){
+if(mandatoryItems.length === manCount &&( wo.Status == "OPEN" || wo.Status == "REOPEN" || wo.Status == "STARTED")){
     setCanMarkComplete(true); // Update the state based on the condition
    canComplete(true)
 }else{
