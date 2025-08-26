@@ -29,6 +29,10 @@ reducers: {
     console.log('🔄 Clearing workOrders slice...');
     return initialState;
   },
+  removeWorkOrder: (state, action) => {
+    const idToRemove = action.payload;
+    state.data = state.data.data.filter((item) => item.wo["Sequence No"] !== idToRemove);
+  },
 },
 
   extraReducers: (builder) => {
@@ -49,7 +53,7 @@ reducers: {
 });
 
 // ✅ Export the action to use it on logout
-export const { clearWorkOrders } = workOrdersSlice.actions;
+export const { clearWorkOrders,removeWorkOrder } = workOrdersSlice.actions;
 
 // Selectors
 export const selectWorkOrders = (state) => state.workOrders.data;

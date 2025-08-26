@@ -37,10 +37,9 @@ const as = workOrder?.as || {};
   const priorityColor = getPriorityColor(wo.Priority);
   const [restricted, setRestricted] = useState(false);
   const [restrictedTime, setRestrictedTime] = useState(0);
-
+console.log(workOrder,'this is workorder')
   const { ppmAsstPermissions, instructionPermissions, nightMode } = usePermissions();
   const workOrderReadPermission = ppmAsstPermissions?.some((p) => p.includes("R"));
-
   useEffect(() => {
     const delTime = wo.wo_restriction_time;
     const dueDateStr = wo["Due Date"];
@@ -82,13 +81,13 @@ const as = workOrder?.as || {};
 
   const workOrderClick = () => {
     if (instructionPermissions?.some((permission) => permission.includes('R'))) {
-      if (workOrderReadPermission || uuid || wo?.status != "OPEN") {
+      if (workOrderReadPermission || uuid || (typeof wo?.status === 'string' && wo.status === 'OPEN') ) {
         navigation.navigate('BuggyListTopTabs', {
           workOrder: wo.uuid, // Use wo.uuid
           wo: wo,            // Pass the safer wo object
           as: as,
           previousScreen: previousScreen,
-          restricted: restricted,
+          restricted: wo.flag_delay,
           restrictedTime: restrictedTime
         });
       } else {
@@ -188,8 +187,8 @@ const cardBgColor = workOrderReadPermission || uuid
                 <Text style={{ color: '#065F46', fontSize: 10, fontWeight: 'bold' }}>HK</Text>
               </View>
             )}
-            {woRestrictionTime != null && (
-              <Icon name={restricted ? "flag" : "clock-o"} size={14} color={restricted ? "#EF4444" : (nightMode ? '#9CA3AF' : '#6B7280')} />
+            {wo.flag_delay != null && (
+              <Icon name={wo.flag_delay ? "flag" : "clock-o"} size={14} color={restricted ? "#EF4444" : (nightMode ? '#9CA3AF' : '#6B7280')} />
             )}
           </View>
 

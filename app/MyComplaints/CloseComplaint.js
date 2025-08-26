@@ -25,6 +25,58 @@ import ImageViewing from "react-native-image-viewing";
 import { complaintService } from '../../services/apis/complaintApis';
 
 
+
+const InfoBadge = ({ icon, label, value, theme, iconColor }) => {
+  if (!value) {
+    return null; // Don't render anything if there's no value
+  }
+
+  const styles = getDynamicStyles(theme);
+
+  return (
+    <View style={styles.container}>
+     <Text> <FontAwesome name={icon} size={14} color={iconColor || theme.accent} style={styles.icon} /> </Text>
+      <Text style={styles.label}>{label}:</Text>
+      <View style={styles.badge}>
+        <Text style={styles.badgeText} numberOfLines={1}>{value}</Text>
+      </View>
+    </View>
+  );
+};
+
+const getDynamicStyles = (theme) => StyleSheet.create({
+  container: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  icon: {
+    marginRight: 10,
+    width: 16,
+    textAlign: 'center',
+  },
+  label: {
+    fontSize: 14,
+    fontWeight: '500',
+    color: theme.textSecondary,
+    marginRight: 8,
+  },
+  badge: {
+    backgroundColor: theme.nightMode ? 'rgba(59, 130, 246, 0.2)' : 'rgba(59, 130, 246, 0.1)',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 8,
+    flexShrink: 1, // Ensure badge doesn't push other elements off-screen
+  },
+  badgeText: {
+    color: theme.accent,
+    fontWeight: '600',
+    fontSize: 12,
+  },
+});
+
+
+
 const ComplaintCloseScreen = ({ route }) => {
   const { complaint, category, creator, location } = route.params;
   const [comments, setComments] = useState([]);
@@ -380,53 +432,72 @@ const ComplaintCloseScreen = ({ route }) => {
             </View>
 
             {/* Category and Creator Section */}
-<View style={{ marginBottom: 16, backgroundColor: nightMode ? '#1f2937' : '#f9fafb', padding: 12, borderRadius: 12 }}>
-  {/* Nature */}
-  <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 10 }}>
-    <FontAwesome name="tag" size={16} color={currentTheme.accent} style={{ marginRight: 8 }} />
-    <Text style={[dynamicStyles.textSecondary, { marginRight: 12 }]}>Nature:</Text>
-    <View style={{ backgroundColor: '#074B7C1A', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8 }}>
-        <Text style={{ color: '#1996D3', fontWeight: '600', fontSize: 12 }}>
-        {category?.name || 'N/A'}
-      </Text>
-    </View>
-  </View>
+// Make sure to import the new component at the top of your file:
+// import InfoBadge from './InfoBadge'; 
 
-  {/* Sub Nature */}
-  <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 10 }}>
-    <FontAwesome name="tag" size={16} color={currentTheme.accent} style={{ marginRight: 8 }} />
-    <Text style={[dynamicStyles.textSecondary, { marginRight: 12 }]}>Sub Nature:</Text>
-    <View style={{ backgroundColor: '#074B7C1A', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8 }}>
-        <Text style={{ color: '#1996D3', fontWeight: '600', fontSize: 12 }}>
-        {complaint?.sub_category || 'N/A'}
-      </Text>
-    </View>
-  </View>
+<View style={{ 
+  backgroundColor: nightMode ? '#1F2937' : '#F9FAFB', 
+  padding: 16, 
+  borderRadius: 12,
+  marginBottom: 16,
+}}>
 
-  {/* Location */}
-{location &&  <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 10 }}>
-    <FontAwesome name="map-marker" size={16} color={currentTheme.accent} style={{ marginRight: 8 }} />
-    <Text style={[dynamicStyles.textSecondary, { marginRight: 12 }]}>Location:</Text>
-    <View style={{ backgroundColor: '#E0F2FE', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8 }}>
-      <Text style={{ color: '#0369A1', fontWeight: '600', fontSize: 12 }}>
-        {location?.name || 'N/A'}
-      </Text>
-    </View>
-  </View>}
+  <InfoBadge
+    icon="tag"
+    label="Nature"
+    value={category?.name}
+    theme={{ ...currentTheme, nightMode }}
+  />
 
-  {/* Created By */}
-  {creator && (
-    <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-      <FontAwesome name="user" size={16} color={currentTheme.accent} style={{ marginRight: 8 }} />
-      <Text style={[dynamicStyles.textSecondary, { marginRight: 12 }]}>Created By:</Text>
-      <View style={{ backgroundColor: '#1996D31A', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8 }}>
-        <Text style={{ color: '#1996D3', fontWeight: '600', fontSize: 12 }}>
-          {creator}
-        </Text>
-      </View>
-    </View>
-  )}
+  <InfoBadge
+    icon="tags"
+    label="Sub-Nature"
+    value={complaint?.sub_category}
+    theme={{ ...currentTheme, nightMode }}
+  />
+  
+  <InfoBadge
+    icon="building-o"
+    label="Area"
+    value={location?.name}
+    theme={{ ...currentTheme, nightMode }}
+    iconColor="#1976D2" // Example of custom icon color
+  />
+
+  <InfoBadge
+    icon="map-marker"
+    label="Location"
+    value={complaint?.resource?.location}
+    theme={{ ...currentTheme, nightMode }}
+    iconColor="#D32F2F"
+  />
+
+  <InfoBadge
+    icon="wrench"
+    label="Resource"
+    value={complaint?.resource?.Name}
+    theme={{ ...currentTheme, nightMode }}
+    iconColor="#388E3C"
+  />
+
+  <InfoBadge
+    icon="hashtag"
+    label="Ref. Unit"
+    value={complaint?.resource?.reference_unit_no}
+    theme={{ ...currentTheme, nightMode }}
+    iconColor="#F57C00"
+  />
+
+  <InfoBadge
+    icon="user"
+    label="Created By"
+    value={creator}
+    theme={{ ...currentTheme, nightMode }}
+    iconColor="#6B7280"
+  />
+
 </View>
+
 
 {/* Unit Information Section */}
 {(complaint?.display_unit_no || complaint?.reference_unit_no) && (
@@ -451,20 +522,7 @@ const ComplaintCloseScreen = ({ route }) => {
       </View>
     )}
 
-    {/* Reference Unit */}
-    {complaint?.reference_unit_no && (
-      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-        <FontAwesome name="link" size={14} color={currentTheme.textSecondary} style={{ marginRight: 8 }} />
-        <Text style={[dynamicStyles.textSecondary, { marginRight: 8 }]}>Ref. Unit:</Text>
-        <View style={{ backgroundColor: '#10B9811A', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8 }}>
-          <Text style={{ color: '#047857', fontWeight: '600', fontSize: 11 }}>
-            {(complaint.resource?.reference_unit_no || '').length > 12
-              ? complaint.resource.reference_unit_no.slice(0, 12) + '...'
-              : complaint.resource.reference_unit_no || 'N/A'}
-          </Text>
-        </View>
-      </View>
-    )}
+
   </View>
 )}
             {/* Description Section */}

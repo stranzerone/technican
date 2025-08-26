@@ -23,7 +23,6 @@ const UpdateAppScreen = () => {
   const getAppVersion = async () => {
     try {
       const response = await checkAppUpdate();
-      console.log(response, 'this is response for update');
       setModalVisible(response);
     } catch (error) {
       console.error('Error checking version:', error);

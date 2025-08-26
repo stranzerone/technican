@@ -168,7 +168,6 @@ useFocusEffect(
     const checkTimeDifference = async () => {
       try {
         const storedTime = await AsyncStorage.getItem("lastFetched");
-        console.log(storedTime, "this is the stored datetime");
 
         const now = moment();
 
@@ -176,10 +175,8 @@ useFocusEffect(
           const lastFetched = moment(storedTime, "YYYY-MM-DD HH:mm");
           const diff = now.diff(lastFetched, "minutes");
 
-          console.log(diff, "minutes since lastFetched");
 
           if (diff > 50) {
-            console.log("More than 50 mins passed. Calling refresh...");
             await refreshOfflineData();
             const currentTime = now.format("YYYY-MM-DD HH:mm");
             await AsyncStorage.setItem("lastFetched", currentTime);
@@ -188,7 +185,6 @@ useFocusEffect(
           }
         } else {
           // No previous record, fetch now
-          console.log("No previous fetch time, calling refresh.");
           await refreshOfflineData();
           const currentTime = now.format("YYYY-MM-DD HH:mm");
           await AsyncStorage.setItem("lastFetched", currentTime);
@@ -274,7 +270,6 @@ useFocusEffect(
   const handlePressOut = (key) => {
     setAnimatedCards(prev => ({ ...prev, [key]: false }));
   };
-    console.log(syncQueues, 'syncQueues in handleRefresh');
 
 
 
@@ -344,10 +339,8 @@ const getOpenWoLength = async () => {
   );
 
   const refreshOfflineData = async () => {
-    console.log("refreshing data")
     try {
       if(!isOffline){
-        console.log("i am offline cant refresh")
         return
       }
       // Set global loading state to true before starting
@@ -400,6 +393,7 @@ const getOpenWoLength = async () => {
     cloudTranslateY={cloudTranslateY}
     cloudOpacity={cloudOpacity}
     syncQueues={syncQueues}
+    isOffline={isOffline}
   />
 )}
 
@@ -469,7 +463,7 @@ const getOpenWoLength = async () => {
                 fontSize: 12, // Increased font size
                 marginBottom: 14 // Increased margin
               }}>
-                {category.active ? category.id === "OW"? `refreshed at ${lastFetchedTime}` : "Tap to view" : "Access required"}
+                {category.active ? category.id === "OW" && lastFetchedTime? `refreshed at ${lastFetchedTime}` : "Tap to view" : "coming soon"}
               </Text>
               
      <View className="absolute bottom-2 left-2 right-2 flex-row justify-between items-end">

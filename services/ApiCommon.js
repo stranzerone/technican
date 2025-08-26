@@ -21,7 +21,6 @@ export const ApiCommon = {
     const intercepted = await Interceptor.request(url, method, data, headers, params,formData);
 
     if (intercepted?.fromCache) {
-      console.log('📦 Returning cached response from Interceptor', intercepted);
       return intercepted;
     }
 
@@ -50,7 +49,6 @@ export const ApiCommon = {
       console.error('❌ Error in response:', response.statusText);
       throw new Error(`HTTP error! Status: ${response.status}`);
     }
-
     const responseData = await response.json();
     return responseData;
   },

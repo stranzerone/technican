@@ -9,7 +9,7 @@ import { usePermissions } from "../GlobalVariables/PermissionsContext";
 import ImageViewing from "react-native-image-viewing";
 import CheckboxCardHeader from "./TopRow";
 
-const CheckboxCard = ({ item, onUpdate,as, editable,wo }) => {
+const CheckboxCard = ({ item, onUpdate,as, editable,wo,index }) => {
   const { nightMode } = usePermissions();
   const [isChecked, setIsChecked] = useState(item.result === "1");
   const updatedTime = useConvertToSystemTime(item?.updated_at);
@@ -63,7 +63,7 @@ const CheckboxCard = ({ item, onUpdate,as, editable,wo }) => {
 
       {/* Checkbox + Title */}
       <View className="flex-row items-center justify-center mb-2">
-        <Text className="font-bold text-md mr-2" style={{ color: textColor }}>{item.order}.</Text>
+        <Text className="font-bold text-md mr-2" style={{ color: textColor }}>{index +1}.</Text>
         <CircularCheckbox editable={editable} isChecked={isChecked} onPress={handleCheckboxPress} nightMode={nightMode} />
         <TouchableOpacity disabled={!editable} onPress={handleTitlePress} className="ml-3 flex-1">
           <Text numberOfLines={4} style={[styles.title, { color: textColor }]}>{item.title}</Text>

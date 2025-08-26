@@ -83,7 +83,7 @@ export const complaintService = {
       "self_assign": data.selfAssign,
       "severity": "normal",
       "sub_category": data.data.name,
-      "sub_category_id": data.data.id,
+      "sub_category_id": data.data.id || 0,
       "description":data.description,
       "file":data.image,
       data:JSON.stringify({resource})

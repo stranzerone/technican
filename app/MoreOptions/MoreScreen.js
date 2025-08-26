@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import {
   View,
   Text,
@@ -19,18 +19,19 @@ import { clearAllTeams } from '../../utils/Slices/TeamSlice';
 import { clearAllUsers } from '../../utils/Slices/UsersSlice';
 import { workOrderService } from "../../services/apis/workorderApis";
 import DynamicPopup from "../DynamivPopUps/DynapicPopUpScreen";
-import { clearQueue,deleteFile } from "../../offline/fileSystem/fileOperations";
+import { clearQueue,deleteFile, getQueueLength } from "../../offline/fileSystem/fileOperations";
 import { clearWorkOrders } from "../../utils/Slices/WorkOrderSlice";
 import { persistor } from "../../utils/Store/Store";
+import { useFocusEffect } from "@react-navigation/native";
 
 const MoreScreen = ({ navigation }) => {
   const [animatedItems, setAnimatedItems] = useState({});
-  const {beepSoundActive, setBeepSoundActive} = usePermissions();
+  const {beepSoundActive, setBeepSoundActive,syncStatus} = usePermissions();
   const [user, setUser] = useState({});
   const [themeMode, setThemeMode] = useState(null); // Initialize as null to prevent premature rendering
   const [isThemeLoaded, setIsThemeLoaded] = useState(false); // Track loading state
   const [popupModel, setPopUpModel] = useState({});
-
+ const [queuesLength , setQueueLengthFile] = useState(0)
   // Dynamic popup states
   const [modalVisible, setModalVisible] = useState(false);
   const [popupConfig, setPopupConfig] = useState({
@@ -347,6 +348,23 @@ const menuSections = [
       ],
     },
   ];
+ useFocusEffect(
+    useCallback(() => {
+      let intervalId = null;
+
+      const pollQueueLength = async () => {
+        try {
+          const length = await getQueueLength('queueData');
+          setQueueLengthFile(length);
+        } catch (error) {
+          console.log('Error getting queue length:', error);
+        }
+      };
+
+      pollQueueLength()
+
+    }, [syncStatus])
+  );
 
 
   const handlePressIn = (itemId) => {
@@ -617,7 +635,36 @@ const menuSections = [
 
         {/* Logout Button */}
         <View style={{ marginHorizontal: 16, marginTop: 16 }}>
+     { queuesLength ?
           <Pressable
+            style={({ pressed }) => ({
+              backgroundColor: theme.dangerColor,
+              borderRadius: 12,
+              padding: 16,
+              alignItems: "center",
+              opacity: pressed ? 0.8 : 1,
+              shadowColor: theme.shadowColor,
+              shadowOffset: { width: 0, height: 2 },
+              shadowOpacity: isDarkMode ? 0.3 : 0.1,
+              shadowRadius: 4,
+              elevation: 2,
+            })}
+          >
+            <View style={{ flexDirection: "row", alignItems: "center" }}>
+              <Feather name="clock" size={18} color="#FFFFFF" />
+              <Text style={{
+                color: "#FFFFFF",
+                fontSize: 16,
+                fontWeight: "600",
+                marginLeft: 8,
+              }}>
+                need to sync
+              </Text>
+            </View>
+          </Pressable>
+          :
+     
+     <Pressable
             onPress={showLogoutConfirmation}
             style={({ pressed }) => ({
               backgroundColor: theme.dangerColor,
@@ -643,7 +690,7 @@ const menuSections = [
                 Logout
               </Text>
             </View>
-          </Pressable>
+          </Pressable>}
         </View>
 
         {/* Dynamic Popup */}

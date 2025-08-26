@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { View, Text, Pressable, Animated } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import NetInfo from '@react-native-community/netinfo';
 
 const OfflineSyncCard = ({
   theme,
@@ -21,8 +22,9 @@ const OfflineSyncCard = ({
   isOfflineEnabled = true,
   onEnableOffline,
   count,
-  syncQueues
+  syncQueues,
 }) => {
+  const [offline,setIsoffline]  = useState(false)
   const handleEnableOffline = () => {
     if (onEnableOffline) {
       onEnableOffline();
@@ -31,8 +33,10 @@ const OfflineSyncCard = ({
 
   const [user,setUser]  = useState()
  useEffect(() => {
+  
     const fetchUser = async () => {
       try {
+        
         const userData = await AsyncStorage.getItem('userInfo');
         if (userData) {
           const user = JSON.parse(userData);
@@ -54,6 +58,18 @@ const OfflineSyncCard = ({
     fetchUser();
     fetchFirstOfflineData()
   }, []);
+
+useEffect(() => {
+  const unsubscribe = NetInfo.addEventListener(state => {
+    const isNowOnline = state.isConnected;
+    setIsoffline(!isNowOnline)
+    // 👉 do whatever you need when network status changes
+  });
+
+  return () => {
+    unsubscribe(); // cleanup when component unmounts
+  };
+}, []);
   return (
     <View
       style={{
@@ -93,11 +109,16 @@ const OfflineSyncCard = ({
 
     
         </View>
-
+  
         {/* Action Button */}
-        <Pressable
+   { offline ?
+        <View className="bg-red-500  rounded px-2">
+          <Text style={{fontSize:11}} className=' font-bold text-white'>Offline</Text>
+        </View>
+        :
+   <Pressable
           onPress={isOfflineEnabled ? refreshOfflineData : handleEnableOffline}
-          disabled={fetchingOffline}
+          disabled={fetchingOffline || offline}
           style={({ pressed }) => ({
             opacity: pressed || fetchingOffline ? 0.7 : 1,
             backgroundColor: "rgba(255, 255, 255, 0.2)",
@@ -127,7 +148,8 @@ const OfflineSyncCard = ({
               color="#FFFFFF"
             />
           </Animated.View>
-        </Pressable>
+        </Pressable>}
+     
       </View>
 
       {/* Main Content */}
@@ -170,7 +192,7 @@ const OfflineSyncCard = ({
                 }}
               >
                 <Feather
-                  name={syncStatus || syncQueues ? "upload-cloud" : "cloud"}
+                  name={syncStatus  ? "upload-cloud" : "cloud"}
                   size={18}
                   color="#FFFFFF"
                 />
@@ -273,9 +295,10 @@ const OfflineSyncCard = ({
           {/* Status Indicator */}
           <View style={{ alignItems: "center" }}>
             {!fetchingOffline && queueLenghtFile === 0 ? (
-              <Animated.View style={{ transform: [{ scale: tickAnimation }] }}>
-                <Feather name={!count?"cloud-off":"check-circle"} size={24} color="white" />
-              </Animated.View>
+             <Animated.View style={{ transform: [{ scale: fetchingOffline ? tickAnimation : 1 }] }}>
+  <Feather name={!count ? "cloud-off" : "check-circle"} size={24} color="white" />
+</Animated.View>
+
             ) : (
               <Animated.View
                 style={{

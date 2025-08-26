@@ -25,7 +25,7 @@ const NewComplaintPage = ({ route }) => {
   const { subCategory = [], category = [], item = {}, wo = {}, as = {} } = route.params || {};
   const { nightMode } = usePermissions();
   const [selectedCategory, setSelectedCategory] = useState(category || null);
-  const [selectedSubCategory, setSelectedSubCategory] = useState(subCategory || null);
+  const [selectedSubCategory, setSelectedSubCategory] = useState(subCategory);
   const [location, setLocation] = useState('');
   const [allLocations, setAllLocations] = useState([]);
   const [filteredLocations, setFilteredLocations] = useState([]);
@@ -126,12 +126,13 @@ const NewComplaintPage = ({ route }) => {
   };
 
   const submitComplaint = async () => {
+    console.log("submit button clciked")
     if (!selectedCategory) {
       Alert.alert("Validation", "Please select a category");
       return;
     }
 
-    if (!selectedSubCategory) {
+    if (!selectedSubCategory && subCategory  ) {
       Alert.alert("Validation", "Please select a sub-category");
       return;
     }
@@ -143,6 +144,7 @@ const NewComplaintPage = ({ route }) => {
 
     setLoading(true);
     setPopupVisible(false);
+      console.log(subCategory,'this is subcategory')
 
     const data = {
       category: selectedCategory,
@@ -156,17 +158,16 @@ const NewComplaintPage = ({ route }) => {
 
     try {
       const response = await complaintService.createComplaint(data);
+      console.log(response,'this is response')
       if (response.status === 'success') {
         setPopupType('success');
         setPopupMessage('Complaint submitted successfully!');
         setPopupVisible(true);
         setTimeout(() => {
           setPopupVisible(false);
-          if (Array.isArray(subCategory) ? subCategory.length > 0 : subCategory && typeof subCategory === 'object') {
             navigation.navigate('ComplaintsScreen', { refresh: true });
-          } else {
-            navigation.goBack();
-          }
+          
+          
         }, 1000);
       } else {
         throw new Error('Submission failed');
@@ -204,14 +205,14 @@ const NewComplaintPage = ({ route }) => {
           </View>
 
           {/* ✅ Sub-Category Display */}
-          <View style={[styles.section, nightMode && styles.sectionDark]}>
+       {selectedSubCategory &&   <View style={[styles.section, nightMode && styles.sectionDark]}>
             <Text style={[styles.label, nightMode && styles.labelDark]}>Sub Category</Text>
             <View style={[styles.input, nightMode && styles.inputDark]}>
               <Text style={[styles.inputText, nightMode && styles.inputTextDark]}>
                 {selectedSubCategory?.name || 'N/A'}
               </Text>
             </View>
-          </View>
+          </View>}
 
           {/* Location */}
           <View style={[styles.section, nightMode && styles.sectionDark]}>

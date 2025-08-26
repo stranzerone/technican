@@ -70,8 +70,12 @@ const OtpPage = ({ route }) => {
           setToken(response.data.token);
           const accountsResponse = await GetMyAccounts(response.data.token);
           if (accountsResponse && accountsResponse.status === 'success') {
+            if(accountsResponse?.data?.length === 1){
+              handleUserSelect(accountsResponse?.data[0])
+            }else{
             setUserCards(accountsResponse.data);
             setShowUserCard(true);
+            }
           } else {
             setPopupData({
               type: 'error',

@@ -7,7 +7,7 @@ export const playBeep = async (beepSoundActive) => {
     if (!beepSoundActive) return;
 
     const { sound } = await Audio.Sound.createAsync(
-      require('../../assets/music/beep.mp3') // adjust path if needed
+      require('../../assets/music/tip.mp3') // adjust path if needed
     );
 
     await sound.playAsync();

@@ -41,12 +41,20 @@ const ComplaintDropdown = () => {
   const renderComplaintCard = ({ item }) => {
     const [firstLine, secondLine] = item.name.split(' (');
     const firstLetter = firstLine.trim().charAt(0).toUpperCase();
+   const handleAddClick = (item)=>{
+    console.log(item,'this is item')
+   if(item?.sub_catagory?.length == 0){
+     navigation.navigate('complaintInput', { subCategory: 0, category:item })
 
+   }else{
+         navigation.navigate('subComplaint', { subCategory: item.sub_catagory, category: item })
+   }
+    }
     return (
       <TouchableOpacity 
         key={item.id} 
         style={[styles.cardContainer, nightMode && styles.cardContainerDark]} 
-        onPress={() => navigation.navigate('subComplaint', { subCategory: item.sub_catagory, category: item })}
+        onPress={()=>handleAddClick(item)}
       >
         <View style={[styles.circleContainer, nightMode && styles.circleContainerDark]}>
           <Text style={styles.circleText}>{firstLetter}</Text>

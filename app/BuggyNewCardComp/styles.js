@@ -9,6 +9,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     padding: 2,
     backgroundColor: 'white',
+    color:"black",
     marginHorizontal:10,
     
   },

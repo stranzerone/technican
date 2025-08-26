@@ -98,7 +98,7 @@ const PhoneNumberPage = ({ navigation }) => {
   return (
     <KeyboardAvoidingView
       style={dynamicStyles.container}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined} // Adjusts for iOS; use 'height' for Android
+      behavior={Platform.OS === 'ios' ? 'padding' : "padding"} // Adjusts for iOS; use 'height' for Android
     >
       <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
         <SafeAreaView style={dynamicStyles.container}>
@@ -159,6 +159,7 @@ const PhoneNumberPage = ({ navigation }) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    paddingBottom:140,
   },
   topContainer: {
     height: '10%',

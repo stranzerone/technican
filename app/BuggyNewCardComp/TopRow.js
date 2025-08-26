@@ -65,7 +65,7 @@ const navigation = useNavigation()
         {item?.data?.optional && (
           <View className="flex-row items-center">
             <Icon name="info-circle" size={14} color="orange" />
-            <Text className="ml-1 text-red-700 font-bold text-xs">Optional</Text>
+            <Text className="ml-1 text-orange-400 font-bold text-xs">Optional</Text>
           </View>
         )}
       </View>

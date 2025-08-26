@@ -19,9 +19,9 @@ import { fetchAllTeams } from '../../utils/Slices/TeamSlice';
 import { useDispatch, useSelector } from 'react-redux';
 import { usePermissions } from '../GlobalVariables/PermissionsContext';
 import { workOrderService } from "../../services/apis/workorderApis";
-import { fetchWorkOrders } from '../../utils/Slices/WorkOrderSlice';
+import { fetchWorkOrders, removeWorkOrder } from '../../utils/Slices/WorkOrderSlice';
 import DynamicPopup from '../DynamivPopUps/DynapicPopUpScreen';
-
+import CustomDropdown from './delayDrop';
 // Colors based on nightMode
 const getColors = (nightMode) => ({
   header: nightMode ? '#2D3748' : '#074B7C',
@@ -148,7 +148,8 @@ const WorkOrderPage = ({ route }) => {
   const [removingItems, setRemovingItems] = useState(new Set());
   const [showNewItemIndicator, setShowNewItemIndicator] = useState(false);
 const prevQrValueRef = useRef(null);
-
+const [selectedFlag, setSelectedFlag] = useState("No Delay");
+const [dropdownVisible, setDropdownVisible] = useState(false);
   const navigation = useNavigation();
   const dispatch = useDispatch();
   const users = useSelector((state) => state.users.data);
@@ -184,10 +185,9 @@ const prevQrValueRef = useRef(null);
       setLoadingMore(true);
     }else  {
 setLoading(true);
-await new Promise(resolve => setTimeout(resolve, 500)); // wait 2 seconds
+// await new Promise(resolve => setTimeout(resolve, 2000)); // wait 2 seconds
 if(selectedFilter == "OPEN" && !qrValue){
-  console.log("setting false")
-setLoading(false);
+// setLoading(false);
 }
 }
 
@@ -199,8 +199,8 @@ setLoading(false);
           case "OW":
             if (wotype === "AS") {
               setShowNewItemIndicator(true)
-              const bd = await workOrderService.getAssetWorkOrder(qrValue, selectedFilter, true, page);
-              const wo = await workOrderService.getAssetWorkOrder(qrValue, selectedFilter, false, page);
+              const bd = await workOrderService.getAssetWorkOrder(qrValue, selectedFilter, true, page,selectedFlag);
+              const wo = await workOrderService.getAssetWorkOrder(qrValue, selectedFilter, false, page,selectedFlag);
               const merged = [...wo.data, ...bd.data];
               
               if (isLoadMore) {
@@ -208,12 +208,11 @@ setLoading(false);
               } else {
                 handleDataUpdate(merged || []);
               }
-              
-              setHasMoreData(merged?.length === 10);
+              setHasMoreData(merged?.length > 9);
             } else {
               setShowNewItemIndicator(true)
-              const bd = await workOrderService.getLocationWorkOrder(qrValue, selectedFilter, true, page);
-              const wo = await workOrderService.getLocationWorkOrder(qrValue, selectedFilter, false, page);
+              const bd = await workOrderService.getLocationWorkOrder(qrValue, selectedFilter, true, page,selectedFlag);
+              const wo = await workOrderService.getLocationWorkOrder(qrValue, selectedFilter, false, page,selectedFlag);
               const merged = [...wo.data, ...bd.data];
               
               if (isLoadMore) {
@@ -221,8 +220,7 @@ setLoading(false);
               } else {
                 handleDataUpdate(merged || []);
               }
-              
-              setHasMoreData(merged?.length === 10);
+              setHasMoreData(merged?.length > 9);
             }
             break;
           case "ME":
@@ -235,15 +233,20 @@ setLoading(false);
           } else {
             handleDataUpdate(response || []);
           }
-          setHasMoreData(response?.length === 10 || response?.length === 20);
+          setHasMoreData(response?.length === 20 || response?.length === 20);
         }
       } else {
         if (screenType === "OW") {
-          if(!page && isOffline){
-            setWorkOrders(redWo)
-            dispatch(fetchWorkOrders())
-          }
-          response = await workOrderService.getAllWorkOrders(selectedFilter, flag, page);
+          // if(!page && isOffline){
+          //   dispatch(fetchWorkOrders())
+
+          //   if(redWo?.length > 0 && filteredWorkOrders?.length < 1 && !qrValue){
+          //   setWorkOrders(redWo)
+          //   setLoading(false);
+
+          //   }
+          // }
+          response = await workOrderService.getAllWorkOrders(selectedFilter,selectedFlag, page);
           if (isLoadMore) {
             setWorkOrders(prev => [...prev, ...(response.data || [])]);
           } else {
@@ -275,8 +278,10 @@ setLoading(false);
     // Handle removed items with animation
     if (removedIds?.length > 0) {
       setRemovingItems(new Set(removedIds));
-      
-      // After animation completes, update the data
+      // removedIds?.map((i)=>{
+      //   dispatch(removeWorkOrder(i))
+      // })
+      // // After animation completes, update the data
       setTimeout(() => {
         setWorkOrders(newData);
         setRemovingItems(new Set());
@@ -297,11 +302,15 @@ setLoading(false);
     useCallback(() => {
       setPageNo(0);
       setHasMoreData(true);
-      if(selectedFilter ===  "OPEN" && isOffline){
-      setWorkOrders(redWo)
-      }
+      // if(selectedFilter ===  "OPEN" && isOffline && !qrValue){
+      //   if(redWo?.length >0 && filteredWorkOrders.length < 1 ){
+      // setWorkOrders(redWo)
+      // setLoading(false);
+
+      //   }
+      // }
       fetchData(0, false);
-    }, [qrValue, wotype, flag, selectedFilter])
+    }, [qrValue, wotype, selectedFlag, selectedFilter])
   );
 useEffect(() => {
   if (prevQrValueRef.current !== qrValue) {
@@ -384,7 +393,10 @@ useEffect(() => {
       />
     );
   };
+  // position for dropdown - adjust to your layout or measure dynamically
+  const dropdownPosition = { top: 120, left: 10, width: 140 };
 
+  
 const handleAddClick =() =>{
   if(!isOffline){
     setPopUpModel({
@@ -406,12 +418,12 @@ const handleAddClick =() =>{
         style={{ backgroundColor: colors.header }}>
         {/* Left: Flag & Filter */}
         <View className="flex flex-row items-center space-x-3">
-          <TouchableOpacity
+         <TouchableOpacity
             style={[styles.button, { backgroundColor: colors.button, borderColor: 'gray' }]}
-            onPress={toggleFlag}
-          >
+            onPress={() => setDropdownVisible(true)}
+      >
             <Icon name="flag" size={17} color={flag ? 'red' : colors.icon} />
-          </TouchableOpacity>
+      </TouchableOpacity>
 
           <TouchableOpacity
             onPress={() => setFilterVisible(true)}
@@ -420,10 +432,19 @@ const handleAddClick =() =>{
             <Icon name="filter" size={17} color={colors.icon} />
             <Text style={{ color: colors.icon, marginLeft: 5 }}>Filter</Text>
           </TouchableOpacity>
+          
         </View>
+        
 
         {/* Center: Status */}
-        <Text style={{ color: colors.whiteText, fontWeight: '600', fontSize: 18 }}>{selectedFilter}</Text>
+<View style={{ alignItems: "center" }}>
+  <Text style={{ color: colors.whiteText, fontWeight: "600", fontSize: 18 }}>
+    {selectedFilter}
+  </Text>
+  <Text style={{ color: colors.whiteText, fontSize: 12, opacity: 0.5,textAlign:"center" }}>
+    {`   `}({selectedFlag})   {/* <- replace with your variable */}
+  </Text>
+</View>
 
         {/* Right: Add Button */}
         {ppmWorkorder.some((p) => p.includes('C')) && (
@@ -445,6 +466,14 @@ const handleAddClick =() =>{
           </TouchableOpacity>
         )}
       </View>
+     <CustomDropdown
+        nightMode={nightMode}
+        visible={dropdownVisible}
+        selectedValue={selectedFlag}
+        onSelect={(val) => {setSelectedFlag(val); setIsInitialLoad(true); }}
+        onClose={() => setDropdownVisible(false)}
+        dropdownPos={dropdownPosition}
+      />
 
       {/* New Item Indicator */}
       <NewItemIndicator isVisible={showNewItemIndicator} uuid={qrValue} />
@@ -453,14 +482,14 @@ const handleAddClick =() =>{
         <View style={styles.loaderContainer}>
           <Loader />
         </View>
-      ) : filteredWorkOrders?.length === 0 ? (
+      ) : workOrders?.length === 0 ? (
         <View style={styles.noRecordsContainer}>
           <Icon name="exclamation-circle" size={50} color={colors.noDataIcon} />
           <Text style={[styles.noRecordsText, { color: colors.noDataIcon }]}>No Work Order Found</Text>
         </View>
       ) : (
         <FlatList
-          data={filteredWorkOrders}
+          data={workOrders}
           keyExtractor={(item, index) => `${getWorkOrderId(item)}-${index}`}
           renderItem={renderWorkOrderItem}
           contentContainerStyle={styles.contentContainer}

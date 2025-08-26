@@ -22,9 +22,8 @@ const CommentInput = ({ value, onChangeText, onSubmit, isPosting }) => {
   const [imagePreview, setImagePreview] = useState(null);
   const [imageBase64, setImageBase64] = useState(null);
   const [isPreviewVisible, setIsPreviewVisible] = useState(false);
-  const { nightMode } = usePermissions();
+  const { nightMode,isOffline } = usePermissions();
   const navigation = useNavigation();
-
   // Function to compress and convert the image to Base64
   const compressAndConvertToBase64 = async (uri) => {
     try {
@@ -185,6 +184,7 @@ const CommentInput = ({ value, onChangeText, onSubmit, isPosting }) => {
               paddingVertical: 8,
               borderRadius: 8,
             }}
+            disabled={!isOffline}
             onPress={handleSubmit}
           >
             <Text style={{ color: '#fff', fontWeight: 'bold' }}>Post</Text>

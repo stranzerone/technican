@@ -1,7 +1,7 @@
 import NetInfo from "@react-native-community/netinfo";
 import { addToQueue, readFromFile } from "../../offline/fileSystem/fileOperations";
 import Toast from "react-native-toast-message";
-import {APP_ID}  from "@env"
+import { APP_ID } from "@env"
 import AsyncStorage from "@react-native-async-storage/async-storage";
 // Utility: map workorder UUIDs to { as: {}, st: {}, wo }
 
@@ -10,7 +10,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 
 
 export const Interceptor = {
-  request: async (url, method, data, headers, params,formdata) => {
+  request: async (url, method, data, headers, params, formdata) => {
     const netState = await NetInfo.fetch();
     const isOffline = !netState.isConnected;
     const ch_maps = await readFromFile('ch_maps');
@@ -18,59 +18,74 @@ export const Interceptor = {
     const ch_instructions = await readFromFile('ch_instructions');
 
 
-const mapAllWorkorders = (Status = "OPEN") => {
-  const now = new Date();
+    const mapAllWorkorders = (Status = "OPEN", flag) => {
+      const now = new Date();
+      return Object.values(ch_workorders)
+        .filter(wo => {
+          const dueDate = new Date(wo["Due Date"]);
+          console.log(wo, 'this is wo')
+          return (
+            (dueDate <= now && wo.Status == Status && flag !== undefined)
+              ? (flag ? (wo.flag_delay && wo.Status == Status)
+                : (!wo.flag_delay && wo.Status == Status))
+              : (wo && wo.Status == Status)
+          );
 
-  return Object.values(ch_workorders)
-    .filter(wo => {
-      const dueDate = new Date(wo["Due Date"]);
-      return (
-        dueDate <= now &&
-        wo.Status == Status 
-      );
-    })
-    .map(wo => ({
-      as: {},
-      st: {},
-      wo: wo,
-    }));
-};
+        })
+        .map(wo => ({
+          as: {},
+          st: {},
+          wo: wo,
+        }));
+    };
 
-const excludedOfflineRoutes = [
-  { route: '/v3/workorder', method: 'POST' },
-  {route :'/v3/breakdown',method:"POST"},
-  {route :'/v3/action/createwofrompm',method:"POST"},
-  {route :'/addComplaint',method:"POST"}
- ];
+    const excludedOfflineRoutes = [
+      { route: '/v3/workorder', method: 'POST' },
+      { route: '/v3/breakdown', method: "POST" },
+      { route: '/v3/action/createwofrompm', method: "POST" },
+      { route: '/addComplaint', method: "POST" }
+    ];
 
-const mapWorkorders = (ids = [], breakdown = false,Status= "OPEN") => {
-  return ids
-    .map(id => {
-      const wo = ch_workorders[id];
-      // Only return if 'wo' exists and matches the breakdown value
-      return wo && wo.breakdown == breakdown && wo.Status == "OPEN" ? { as: {}, st: {}, wo } : null;
-    })
-    .filter(Boolean);
-};
-// if (!isOffline) {
-if (!isOffline) {
+    const mapWorkorders = (ids = [], breakdown, Status = "OPEN", flag) => {
+      return ids
+        .map(id => {
+          const wo = ch_workorders[id];
+    
+          return wo && wo.Status === Status && wo.breakdown == breakdown
+            ? (
+              flag === undefined
+                // ✅ if flag not given → just return wo
+                ? { as: {}, st: {}, wo }
+                // ✅ if flag = true → only when wo.flag_delay is true
+                : (flag
+                  ? (wo.flag_delay ? { as: {}, st: {}, wo } : null)
+                  // ✅ if flag = false → only when wo.flag_delay is false/undefined
+                  : (!wo.flag_delay ? { as: {}, st: {}, wo } : null)
+                )
+            )
+            : null; // if no wo or status mismatch
+        })
+        .filter(Boolean); // remove nulls
+    };
 
-  console.log("i am online")
-  const userInfo = await AsyncStorage.getItem('userInfo');
-  const loggedInUser = JSON.parse(userInfo);
-  const roleId = loggedInUser?.data?.role_id ?? null;
+    // if (!isOffline) {
+    if (!isOffline) {
 
-  let modUrl = url;
-  
-  // Check if url already has query parameters
-  if (modUrl.includes('?')) {
-    modUrl += `&group-id=${roleId}&app_id=${APP_ID}`;
-  } else {
-    modUrl += `?group-id=${roleId}&app_id=${APP_ID}`;
-  }
+      const userInfo = await AsyncStorage.getItem('userInfo');
+      const loggedInUser = JSON.parse(userInfo);
+      const roleId = loggedInUser?.data?.role_id ?? null;
 
-  return { url: modUrl, method, data, headers };
-}
+      let modUrl = url;
+
+      // Check if url already has query parameters
+      if (modUrl.includes('?')) {
+        modUrl += `&group-id=${roleId}&app_id=${APP_ID}`;
+      } else {
+        modUrl += `?group-id=${roleId}&app_id=${APP_ID}`;
+      }
+
+      return { url: modUrl, method, data, headers };
+    }
 
     // Handle GET
     if (method === "GET") {
@@ -86,37 +101,44 @@ if (!isOffline) {
 
         case url.includes('/v3/workorder/filter'):
           const selectedFilter = params?.Status?.toString();
-          const skip = params?.skip?.toString()
-          return { ...responseTemplate, data: mapAllWorkorders(selectedFilter).slice(0+skip,20+skip) };
+          const page = params?.page_no?.toString()
+          const flagFilter = params?.flag_delay
+          return { ...responseTemplate, data: mapAllWorkorders(selectedFilter, flagFilter) };
 
-    case url.includes('/v3/workorder/assigned/asset?'):
-  const assetBreakdown =  params?.breakdown 
-  const assetIDKey = params?.asset_uuid?.toString(); // Ensure key is string
-  const assetIDs = ch_maps[assetIDKey] || [];
+        case url.includes('/v3/workorder/assigned/asset?'):
+          const assetBreakdown = params?.breakdown
+          const assetIDKey = params?.asset_uuid?.toString(); // Ensure key is string
+          const assetIDs = ch_maps[assetIDKey] || [];
+          const assetStatus = params?.Status
+          const assetFlag = params?.flag_delay
+          const AssetPage = params?.page_no?.toString()
 
-
-  return { ...responseTemplate, data: mapWorkorders(assetIDs,assetBreakdown) };
+       
+          return { ...responseTemplate, data: mapWorkorders(assetIDs, assetBreakdown, assetStatus, assetFlag)};
 
         case url.includes('/v3/workorder/assigned/location'):
-            const locationIDKey = params?.location_uuid?.toString(); // Ensure key is string
-             const locationBreakdown =  params?.breakdown 
-          const locationIDs = ch_maps[locationIDKey,locationBreakdown];
-          return { ...responseTemplate, data: mapWorkorders(locationIDs) };
+          const locationIDKey = params?.location_uuid?.toString(); // Ensure key is string
+          const locationBreakdown = params?.breakdown
+          const locationIDs = ch_maps[locationIDKey];
+          const locationStatus = params?.Status
+          const locationFlag = params?.flag_delay
+          const LocationPage = params?.page_no?.toString()
+
+          return { ...responseTemplate, data: mapWorkorders(locationIDs, locationBreakdown, locationStatus, locationFlag) };
 
         case url.includes('/v3/insts'):
-          console.log(ch_workorders[params.ref_uuid],'this are wo on off')
-          if(ch_workorders[params.ref_uuid]){
-          return {
-            ...responseTemplate,
-            data: ch_instructions[params.ref_uuid] || [],
-          };
-        }else{
-             return {
-            ...responseTemplate,
-            data: ch_instructions[params.ref_uuid] || [],
-            isEmpty:true
-          };
-        }
+          if (ch_workorders[params.ref_uuid]) {
+            return {
+              ...responseTemplate,
+              data: ch_instructions[params.ref_uuid] || [],
+            };
+          } else {
+            return {
+              ...responseTemplate,
+              data: ch_instructions[params.ref_uuid] || [],
+              isEmpty: true
+            };
+          }
         case url.includes('/staff/mycomplaints'):
           const data = await readFromFile('complaints')
           return { ...responseTemplate, data: data || [] };
@@ -133,24 +155,24 @@ if (!isOffline) {
       };
     }
 
- else if (method !== "GET") {
-const isExcluded = excludedOfflineRoutes.some(item => 
-  url.includes(item.route) && method === item.method
-);
-if (isExcluded) {
-  Toast.show({
-    type: 'error',
-    text1: 'OOPS! You are Offline',
-    text2: 'Please connect to the internet to perform this action.',
-    position: 'top',
-  });
+    else if (method !== "GET") {
+      const isExcluded = excludedOfflineRoutes.some(item =>
+        url.includes(item.route) && method === item.method
+      );
+      if (isExcluded) {
+        Toast.show({
+          type: 'error',
+          text1: 'OOPS! You are Offline',
+          text2: 'Please connect to the internet to perform this action.',
+          position: 'top',
+        });
 
-  return {
-    status: 'error',
-    fromCache: true,
-    message: 'Offline action not allowed for this route',
-  };
-}
+        return {
+          status: 'error',
+          fromCache: true,
+          message: 'Offline action not allowed for this route',
+        };
+      }
 
 
       try {

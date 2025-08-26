@@ -22,7 +22,6 @@ import { clearAllUsers, fetchAllUsers } from '../../utils/Slices/UsersSlice';
 import { clearAllTeams, fetchAllTeams } from '../../utils/Slices/TeamSlice';
 import { usePermissions } from '../GlobalVariables/PermissionsContext';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { getLocationHk } from '../../service/HouseKeepingApis/GetHkOnScan';
 import DynamicPopup from '../DynamivPopUps/DynapicPopUpScreen';
 
 const ScannedWorkOrderPage = ({ route, uuids: passedUuid }) => {
@@ -33,7 +32,6 @@ const ScannedWorkOrderPage = ({ route, uuids: passedUuid }) => {
   const [inputNumber, setInputNumber] = useState('');
   const [refreshing, setRefreshing] = useState(false);
   const [modalVisible, setModalVisible] = useState(false);
-  console.log("hello")
   const type = route?.params?.type || null;
   const uuid = route?.params?.uuid || passedUuid || null;
 

@@ -35,12 +35,12 @@ const BuggyListPage = ({ uuid, wo,as, restricted, restrictedTime, id, type, sequ
   const [shouldRenderComments, setShouldRenderComments] = useState(false);
   const navigation = useNavigation();
   const { height } = Dimensions.get('screen');
-  const { nightMode } = usePermissions();
+  const { nightMode,syncStatus } = usePermissions();
 const [popUpConfig,setPopupConfig]  = useState({visible:false})
   useEffect(() => {
     setLoading(true);
     loadBuggyList();
-    if (sequence !== 'HK') loadAssetDescription();
+   loadAssetDescription();
   }, [uuid]);
 
   useEffect(() => {
@@ -59,13 +59,12 @@ const [popUpConfig,setPopupConfig]  = useState({visible:false})
 
   const loadBuggyList = async () => {
     try {
-      let result = sequence === 'HK' ? [] : await workOrderService.getInstructionsForWo({
+      let result =  await workOrderService.getInstructionsForWo({
         asset_uuid: wo.asset_uuid,
         ref_uuid: uuid,
         ref_type: 'WO',
       });
      if(result.isEmpty){
-      console.log("is Empty")
     //   setPopupConfig({
     //   visible:true,
     //   type: 'hint',
@@ -80,7 +79,7 @@ const [popUpConfig,setPopupConfig]  = useState({visible:false})
      }
 
     } catch (error) {
-      setError(error.message || 'Something went wrong');
+      console.error(error.message || 'Something went wrong');
     } finally {
       setLoading(false);
     }
@@ -91,7 +90,7 @@ const [popUpConfig,setPopupConfig]  = useState({visible:false})
       const response = await workOrderService.getWoInfo(uuid);
       setAssetDescription(response?.data[0]?.wo.Description || 'No description available.');
     } catch (error) {
-      setError(error.message || 'Error fetching asset description.');
+      console.error(error.message || 'Error fetching asset description.');
     }
   };
 
@@ -99,6 +98,11 @@ const [popUpConfig,setPopupConfig]  = useState({visible:false})
     await loadBuggyList();
   };
 
+  useEffect(()=>{
+   if(!syncStatus){
+    loadBuggyList()
+   }
+  },[syncStatus])
   const toggleExpand = () => {
     handleBuggyChange(false);
     Animated.timing(animation, {
@@ -128,16 +132,7 @@ if (loading) return (
     <Loader />
   </View>
 );
-  if (error) {
-    return (
-      <View style={[styles.errorContainer, { backgroundColor: nightMode ? '#121212' : '#f0f4f7' }]}>
-        <Text style={[styles.errorText, { color: nightMode ? '#FF6B6B' : 'red' }]}>{error}</Text>
-        <TouchableOpacity onPress={handleRefreshData} style={styles.refreshButton}>
-          <Text style={styles.refreshButtonText}>Try Again</Text>
-        </TouchableOpacity>
-      </View>
-    );
-  }
+
 
   return (
     <View style={[styles.pageWrapper, { backgroundColor: nightMode ? '#121212' : '#f0f4f7' }]}>
