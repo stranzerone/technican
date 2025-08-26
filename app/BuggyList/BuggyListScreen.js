@@ -35,7 +35,7 @@ const BuggyListPage = ({ uuid, wo,as, restricted, restrictedTime, id, type, sequ
   const [shouldRenderComments, setShouldRenderComments] = useState(false);
   const navigation = useNavigation();
   const { height } = Dimensions.get('screen');
-  const { nightMode } = usePermissions();
+  const { nightMode,syncStatus } = usePermissions();
 const [popUpConfig,setPopupConfig]  = useState({visible:false})
   useEffect(() => {
     setLoading(true);
@@ -98,6 +98,11 @@ const [popUpConfig,setPopupConfig]  = useState({visible:false})
     await loadBuggyList();
   };
 
+  useEffect(()=>{
+   if(!syncStatus){
+    loadBuggyList()
+   }
+  },[syncStatus])
   const toggleExpand = () => {
     handleBuggyChange(false);
     Animated.timing(animation, {

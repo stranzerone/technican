@@ -113,7 +113,7 @@ export const Interceptor = {
           const assetFlag = params?.flag_delay
           const AssetPage = params?.page_no?.toString()
 
-          if(asse)
+       
           return { ...responseTemplate, data: mapWorkorders(assetIDs, assetBreakdown, assetStatus, assetFlag)};
 
         case url.includes('/v3/workorder/assigned/location'):

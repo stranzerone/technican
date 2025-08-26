@@ -12,7 +12,7 @@ export const PermissionsProvider = ({ children }) => {
   const [closeComplaintPermission,setCloseComplaintPermission] = useState([])
   const [ppmWorkorder, setPpmWorkorder] = useState([]);
   const [nightMode, setNightMode] = useState();
-  const [complaintFilter, setComplaintFilter] = useState("Open");
+  const [complaintFilter, setComplaintFilter] = useState("WIP");
   const [queueLength,setQueueLength] = useState(0)
   const [syncTime,setSyncTime]  = useState(0)
   const [syncStatus,setSyncStatus]  = useState(false)

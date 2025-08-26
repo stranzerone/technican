@@ -440,6 +440,8 @@ const payload = {
 };
 if(type=="COMPLETED"){
  payload.instruction_remark = remark
+}else{
+  payload.reasone = remark
 }
 
      await updateWorkOrderInFile(item.uuid,type)
@@ -537,7 +539,7 @@ if(type=="COMPLETED"){
 
 
   updateInstruction: async (payload, formData, id,isRemark) => {
-    const url = `${API_URL}/v3/inst?id=${id}`;
+    const url = `${API_URL}/v3/inst?id=${payload.id}`;
     const headers = await Util.getCommonAuth()
     const response = await ApiCommon.putReq(url, payload, headers, formData);
     if (response.fromCache && !isRemark) {
@@ -613,7 +615,6 @@ if(type=="COMPLETED"){
 addPdfToServerInstruction: async (uri, payload, isConnected) => {
   try {
     let user = await Common.getLoggedInUser();
-
     const extension = uri.split('.').pop().toLowerCase();
     const isImage = ['jpg', 'jpeg', 'png', 'heic', 'webp'].includes(extension);
     const isPdf = extension === 'pdf';

@@ -192,7 +192,7 @@ useEffect(() => {
                 }}
               >
                 <Feather
-                  name={syncStatus || syncQueues ? "upload-cloud" : "cloud"}
+                  name={syncStatus  ? "upload-cloud" : "cloud"}
                   size={18}
                   color="#FFFFFF"
                 />

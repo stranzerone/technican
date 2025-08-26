@@ -13,7 +13,7 @@ const ProgressPage = ({ data, wo,canComplete,id,sequence,restricted }) => {
   const [modalVisible, setModalVisible] = useState(false);
   const [canMarkComplete, setCanMarkComplete] = useState(false); // New state to track the button visibility condition
   const [popUp,setPopUp] = useState(false)
-  const {nightMode}  = usePermissions()
+  const {nightMode,syncStatus}  = usePermissions()
   const navigation = useNavigation();
 
 
@@ -141,7 +141,7 @@ if(mandatoryItems.length === manCount &&( wo.Status == "OPEN" || wo.Status == "R
             borderWidth={0}
             thickness={8}
             showsText
-            formatText={() => `${progressPercentage}`}
+            formatText={() => `${!syncStatus? progressPercentage :"sync"}`}
             textStyle={styles.progressText}
             animated
           />
@@ -173,6 +173,7 @@ if(mandatoryItems.length === manCount &&( wo.Status == "OPEN" || wo.Status == "R
     onChangeText={setRemark}
     maxLength={250}
   />
+
   <TouchableOpacity
     style={styles.completeButton}
     onPress={handleComplete}

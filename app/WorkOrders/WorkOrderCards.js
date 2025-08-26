@@ -37,7 +37,7 @@ const as = workOrder?.as || {};
   const priorityColor = getPriorityColor(wo.Priority);
   const [restricted, setRestricted] = useState(false);
   const [restrictedTime, setRestrictedTime] = useState(0);
-
+console.log(workOrder,'this is workorder')
   const { ppmAsstPermissions, instructionPermissions, nightMode } = usePermissions();
   const workOrderReadPermission = ppmAsstPermissions?.some((p) => p.includes("R"));
   useEffect(() => {
