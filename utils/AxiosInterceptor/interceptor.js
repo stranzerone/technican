@@ -23,7 +23,6 @@ export const Interceptor = {
       return Object.values(ch_workorders)
         .filter(wo => {
           const dueDate = new Date(wo["Due Date"]);
-          console.log(wo, 'this is wo')
           return (
             (dueDate <= now && wo.Status == Status && flag !== undefined)
               ? (flag ? (wo.flag_delay && wo.Status == Status)
