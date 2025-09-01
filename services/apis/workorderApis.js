@@ -443,7 +443,7 @@ if(type=="COMPLETED"){
 }else{
   payload.reasone = remark
 }
-
+console.log(payload,'this is payload for mark as complete')
      await updateWorkOrderInFile(item.uuid,type)
     const resp = await ApiCommon.putReq(url, payload, headers);
     return resp

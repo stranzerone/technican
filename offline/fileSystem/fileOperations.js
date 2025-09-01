@@ -205,9 +205,6 @@ export const updateWorkOrderInFile = async (uuid, statusValue) => {
     // Read and parse the file
     const fileContents = await FileSystem.readAsStringAsync(fileUri);
     const workOrdersData = JSON.parse(fileContents);
-
-  console.log(workOrdersData[uuid],'this is workorder to update')
-
     // Update the status field
     workOrdersData[uuid].Status = statusValue;
 
