@@ -68,6 +68,7 @@ const isFocused = useIsFocused();
   const handleBarcodeScanned = async (event) => {
     const data = event.nativeEvent.codeStringValue;
     setScanned(true);
+      console.log(data,'this is scanned data');
 
     try {
       const userInfo = await AsyncStorage.getItem('userInfo');
@@ -76,8 +77,8 @@ const isFocused = useIsFocused();
       const parsedUserInfo = JSON.parse(userInfo);
       const societyId = parsedUserInfo.data.societyId;
       switch (true) {
-        case data.includes("app.factech" || "test.isocietymanager.com"):
-          const lastSegment = data.split("/").pop();
+ case data.includes("app.factech") || data.includes("test.isocietymanager.com"):
+            const lastSegment = data.split("/").pop();
           const [siteId, type, uuid] = lastSegment.split("=");
           if (siteId == societyId) {
             await AsyncStorage.setItem("uuid", uuid);

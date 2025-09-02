@@ -32,7 +32,7 @@ const WorkOrderCard = React.memo(({ workOrder, previousScreen, type, uuid }) => 
   const navigation = useNavigation();
   // Ensure workOrder and workOrder.wo exist and are objects, or provide defaults
   const wo = workOrder?.wo || {};
-const as = workOrder?.as || {};
+const as = {};
   const statusColor = getStatusColor(wo.Status);
   const priorityColor = getPriorityColor(wo.Priority);
   const [restricted, setRestricted] = useState(false);

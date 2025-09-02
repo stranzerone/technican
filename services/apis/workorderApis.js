@@ -309,9 +309,10 @@ return response;
     if (flag !== "All") {
   params.flag_delay = (flag === "Delayed");
 }
-    const url = workOrderService.appendParamsInUrl(`${API_URL}/v3/workorder/assigned/asset?`, params);
+    const url = workOrderService.appendParamsInUrl(`${API_URL}/v4/wohk?`, params);
     const headers = await Util.getCommonAuth()
     const response = await ApiCommon.getReq(url, headers, params);
+    console.log(response,'this is response from asset work order')
     return response
   },
 
@@ -336,9 +337,10 @@ return response;
     if (flag !== "All") {
   params.flag_delay = (flag === "Delayed");
 }
-    const url = workOrderService.appendParamsInUrl(`${API_URL}/v3/workorder/assigned/location?`, params);
+    const url = workOrderService.appendParamsInUrl(`${API_URL}/v4/wohk?`, params);
     const headers = await Util.getCommonAuth()
     const response = await ApiCommon.getReq(url, headers, params);
+    console.log(response,'this is response from location work order')
     return response
   },
 

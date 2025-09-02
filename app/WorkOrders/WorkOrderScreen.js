@@ -5,12 +5,10 @@ import {
   TouchableOpacity,
   StyleSheet,
   FlatList,
-  Modal,
   ActivityIndicator,
   Animated,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/FontAwesome';
-import FilterOptions from './WorkOrderFilter';
 import WorkOrderCard from './WorkOrderCards';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import Loader from '../LoadingScreen/AnimatedLoader';
@@ -22,6 +20,7 @@ import { workOrderService } from "../../services/apis/workorderApis";
 import { fetchWorkOrders, removeWorkOrder } from '../../utils/Slices/WorkOrderSlice';
 import DynamicPopup from '../DynamivPopUps/DynapicPopUpScreen';
 import CustomDropdown from './delayDrop';
+import AmazonStyleFilter from './AmazonStyleFilter';
 // Colors based on nightMode
 const getColors = (nightMode) => ({
   header: nightMode ? '#2D3748' : '#074B7C',
@@ -135,8 +134,10 @@ const WorkOrderPage = ({ route }) => {
   const wotype = route?.params?.wotype || null;
   const screenType = route?.params?.params?.screenType || "OW";
 
-  const [filterVisible, setFilterVisible] = useState(false);
   const [selectedFilter, setSelectedFilter] = useState('OPEN');
+  const [selectedDate, setSelectedDate] = useState('all');
+  const [customDateFrom, setCustomDateFrom] = useState('');
+  const [customDateTo, setCustomDateTo] = useState('');
   const [loading, setLoading] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [inputNumber, setInputNumber] = useState('');
@@ -150,6 +151,7 @@ const WorkOrderPage = ({ route }) => {
 const prevQrValueRef = useRef(null);
 const [selectedFlag, setSelectedFlag] = useState("No Delay");
 const [dropdownVisible, setDropdownVisible] = useState(false);
+const [amazonFilterVisible, setAmazonFilterVisible] = useState(false);
   const navigation = useNavigation();
   const dispatch = useDispatch();
   const users = useSelector((state) => state.users.data);
@@ -199,9 +201,8 @@ if(selectedFilter == "OPEN" && !qrValue){
           case "OW":
             if (wotype === "AS") {
               setShowNewItemIndicator(true)
-              const bd = await workOrderService.getAssetWorkOrder(qrValue, selectedFilter, true, page,selectedFlag);
-              const wo = await workOrderService.getAssetWorkOrder(qrValue, selectedFilter, false, page,selectedFlag);
-              const merged = [...wo.data, ...bd.data];
+              const wo = await workOrderService.getAssetWorkOrder(qrValue, selectedFilter, false, page, selectedFlag);
+              const merged = [...(wo?.data || [])];
               
               if (isLoadMore) {
                 setWorkOrders(prev => [...prev, ...merged]);
@@ -211,9 +212,8 @@ if(selectedFilter == "OPEN" && !qrValue){
               setHasMoreData(merged?.length > 9);
             } else {
               setShowNewItemIndicator(true)
-              const bd = await workOrderService.getLocationWorkOrder(qrValue, selectedFilter, true, page,selectedFlag);
-              const wo = await workOrderService.getLocationWorkOrder(qrValue, selectedFilter, false, page,selectedFlag);
-              const merged = [...wo.data, ...bd.data];
+              const wo = await workOrderService.getLocationWorkOrder(qrValue, selectedFilter, false, page, selectedFlag);
+              const merged = [...(wo?.data || [])];
               
               if (isLoadMore) {
                 setWorkOrders(prev => [...prev, ...merged]);
@@ -329,12 +329,24 @@ useEffect(() => {
     ppmWorkorder.some((p) => p.includes('C')) &&
     (ppmAsstPermissions?.some((p) => p.includes('R')) || qrValue);
 
-  const applyFilter = (filter) => {
-    setSelectedFilter(filter);
-    setFilterVisible(false);
+  // Legacy filter modal removed; use Amazon filter instead
+
+  const applyAmazonFilter = (filterData) => {
+    if (filterData?.filter) setSelectedFilter(filterData.filter);
+    if (filterData?.flag) setSelectedFlag(filterData.flag);
+    if (filterData?.date) setSelectedDate(filterData.date);
+    if (filterData?.date === 'custom') {
+      setCustomDateFrom(filterData.customDateFrom || '');
+      setCustomDateTo(filterData.customDateTo || '');
+    } else {
+      setCustomDateFrom('');
+      setCustomDateTo('');
+    }
+    setAmazonFilterVisible(false);
     setPageNo(0);
     setHasMoreData(true);
-    setIsInitialLoad(true); // Reset initial load state for new filter
+    setIsInitialLoad(true);
+    fetchData(0, false);
   };
 
   const filteredWorkOrders =
@@ -426,7 +438,7 @@ const handleAddClick =() =>{
       </TouchableOpacity>
 
           <TouchableOpacity
-            onPress={() => setFilterVisible(true)}
+            onPress={() => setAmazonFilterVisible(true)}
             style={[styles.button, { backgroundColor: colors.filterBg }]}
           >
             <Icon name="filter" size={17} color={colors.icon} />
@@ -502,22 +514,16 @@ const handleAddClick =() =>{
         />
       )}
 
-      {/* Filter Modal */}
-      {filterVisible && (
-        <Modal
-          animationType="slide"
-          transparent={true}
-          visible={filterVisible}
-          onRequestClose={() => setFilterVisible(false)}
-        >
-          <FilterOptions
-            filters={['OPEN', 'STARTED', 'COMPLETED', 'HOLD', 'CANCELLED', 'REOPEN']}
-            selectedFilter={selectedFilter}
-            applyFilter={applyFilter}
-            closeFilter={() => setFilterVisible(false)}
-          />
-        </Modal>
-      )}
+      {/* Amazon Style Filter */}
+      <AmazonStyleFilter
+        visible={amazonFilterVisible}
+        onClose={() => setAmazonFilterVisible(false)}
+        selectedFilter={selectedFilter}
+        selectedFlag={selectedFlag}
+        selectedDate={selectedDate}
+        onApplyFilter={applyAmazonFilter}
+        nightMode={nightMode}
+      />
 
       {
      popupModel.visible &&

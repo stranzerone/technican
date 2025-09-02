@@ -1,15 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
-import {
-  View,
-  Text,
-  Pressable,
-  ScrollView,
-  StatusBar,
-  Switch,
-  Alert,
-  Image,
-  Appearance,
-} from "react-native";
+import { View, Text, Pressable, ScrollView, StatusBar, Switch, Alert, Image, Appearance } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { usePermissions } from "../GlobalVariables/PermissionsContext";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -19,6 +9,12 @@ import { clearAllTeams } from '../../utils/Slices/TeamSlice';
 import { clearAllUsers } from '../../utils/Slices/UsersSlice';
 import { workOrderService } from "../../services/apis/workorderApis";
 import DynamicPopup from "../DynamivPopUps/DynapicPopUpScreen";
+import ProfileCard from "./ProfileCard";
+import AccountSettingsSection from "./AccountSettingsSection";
+import PreferencesSection from "./PreferencesSection";
+import ThemeSection from "./ThemeSection";
+import SupportInfoSection from "./SupportInfoSection";
+import OfflineSection from "./OfflineSection";
 import { clearQueue,deleteFile, getQueueLength } from "../../offline/fileSystem/fileOperations";
 import { clearWorkOrders } from "../../utils/Slices/WorkOrderSlice";
 import { persistor } from "../../utils/Store/Store";
@@ -522,102 +518,64 @@ const menuSections = [
         showsVerticalScrollIndicator={false}
       >
         {/* Profile Header Card */}
-        <View style={{
-          backgroundColor: theme.cardBackground,
-          marginHorizontal: 16,
-          marginTop: 16,
-          borderRadius: 16,
-          padding: 24,
-          shadowColor: theme.shadowColor,
-          shadowOffset: { width: 0, height: 4 },
-          shadowOpacity: isDarkMode ? 0.3 : 0.15,
-          shadowRadius: 8,
-          elevation: 6,
-        }}>
-          {/* Profile Image and Basic Info */}
-          <View style={{ alignItems: "center", marginBottom: 20 }}>
-            <View style={{
-              width: 100,
-              height: 100,
-              borderRadius: 50,
-              backgroundColor: userData.profileImage ? "transparent" : theme.primaryColor,
-              alignItems: "center",
-              justifyContent: "center",
-              marginBottom: 16,
-              shadowColor: theme.shadowColor,
-              shadowOffset: { width: 0, height: 4 },
-              shadowOpacity: 0.2,
-              shadowRadius: 6,
-              elevation: 4,
-            }}>
-              {userData.profileImage ? (
-                <Image
-                  source={{ uri: userData.profileImage }}
-                  style={{ width: 100, height: 100, borderRadius: 50 }}
-                />
-              ) : (
-                <Feather name="user" size={40} color="#FFFFFF" />
-              )}
-            </View>
+        <ProfileCard userData={userData} theme={theme} isDarkMode={isDarkMode} />
 
-            <Text style={{
-              color: theme.textPrimary,
-              fontSize: 24,
-              fontWeight: "700",
-              marginBottom: 4,
-            }}>
-              {userData.name}
-            </Text>
-
-            <Text style={{
-              color: theme.textSecondary,
-              fontSize: 16,
-              marginBottom: 2,
-            }}>
-              {userData.technicianId}
-            </Text>
-
-            <Text style={{
-              color: theme.textSecondary,
-              fontSize: 14,
-            }}>
-              {userData.department}
-            </Text>
-          </View>
-        </View>
+        {/* Offline Section */}
+        <OfflineSection
+          theme={theme}
+          isDarkMode={isDarkMode}
+          onGetCachePress={() => setPopupConfig({ type: 'hint', message: 'Fetching offline cache...', onOk: () => setModalVisible(false), showCancel: false }) || setModalVisible(true)}
+          onSyncUploadPress={() => setPopupConfig({ type: 'hint', message: 'Syncing uploads...', onOk: () => setModalVisible(false), showCancel: false }) || setModalVisible(true)}
+        />
 
         {/* Menu Sections */}
-        {menuSections.map((section, sectionIndex) => (
-          <View key={section.id} style={{ marginTop: 24 }}>
-            <Text style={{
-              color: theme.textSecondary,
-              fontSize: 13,
-              fontWeight: "600",
-              textTransform: "uppercase",
-              letterSpacing: 0.5,
-              marginHorizontal: 16,
-              marginBottom: 8,
-            }}>
-              {section.title}
-            </Text>
-
-            <View style={{
-              backgroundColor: theme.cardBackground,
-              marginHorizontal: 16,
-              borderRadius: 12,
-              overflow: "hidden",
-              shadowColor: theme.shadowColor,
-              shadowOffset: { width: 0, height: 2 },
-              shadowOpacity: isDarkMode ? 0.3 : 0.05,
-              shadowRadius: 4,
-              elevation: 2,
-            }}>
-              {section.items.map((item, itemIndex) =>
-                renderMenuItem(item, itemIndex === section.items.length - 1)
-              )}
-            </View>
-          </View>
-        ))}
+        {menuSections.map((section) => {
+          if (section.id === 'account') {
+            return (
+              <AccountSettingsSection
+                key={section.id}
+                section={section}
+                theme={theme}
+                isDarkMode={isDarkMode}
+                renderMenuItem={renderMenuItem}
+              />
+            );
+          }
+          if (section.id === 'preferences') {
+            return (
+              <PreferencesSection
+                key={section.id}
+                section={section}
+                theme={theme}
+                isDarkMode={isDarkMode}
+                renderMenuItem={renderMenuItem}
+              />
+            );
+          }
+          if (section.id === 'theme') {
+            return (
+              <ThemeSection
+                key={section.id}
+                section={section}
+                theme={theme}
+                isDarkMode={isDarkMode}
+                renderMenuItem={renderMenuItem}
+              />
+            );
+          }
+          if (section.id === 'support') {
+            return (
+              <SupportInfoSection
+                key={section.id}
+                section={section}
+                theme={theme}
+                isDarkMode={isDarkMode}
+                renderMenuItem={renderMenuItem}
+              />
+            );
+          }
+          return null;
+        })}
 
         {/* App Version */}
         <View style={{

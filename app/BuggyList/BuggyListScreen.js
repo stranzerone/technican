@@ -62,7 +62,6 @@ const [popUpConfig,setPopupConfig]  = useState({visible:false})
       let result =  await workOrderService.getInstructionsForWo({
         asset_uuid: wo.asset_uuid,
         ref_uuid: uuid,
-        ref_type: 'WO',
       });
      if(result.isEmpty){
     //   setPopupConfig({
