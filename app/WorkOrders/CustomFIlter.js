@@ -268,8 +268,8 @@ const AmazonStyleFilter = ({
         return renderFlagSection();
       case 'date':
         return renderDateSection();
-      case 'workorder':
-        return renderWorkorderSection();
+      // case 'workorder':
+      //   return renderWorkorderSection();
       default:
         return renderStatusSection();
     }
@@ -296,7 +296,7 @@ const AmazonStyleFilter = ({
                 { key: 'status', label: 'Status', icon: 'list' },
                 { key: 'flag', label: 'Flag', icon: 'flag' },
                 { key: 'date', label: 'Date', icon: 'calendar' },
-                { key: 'workorder', label: 'Workorder', icon: 'sliders' },
+                // { key: 'workorder', label: 'Workorder', icon: 'sliders' },
               ].map((tab) => (
                 <TouchableOpacity key={tab.key} style={[styles.sidebarItem, { backgroundColor: activeSection === tab.key ? colors.sidebarActive : 'transparent', borderLeftColor: activeSection === tab.key ? colors.primary : 'transparent' }]} onPress={() => setActiveSection(tab.key)}>
                   <Icon name={tab.icon} size={18} color={activeSection === tab.key ? colors.primary : colors.textSecondary} style={styles.sidebarIcon} />

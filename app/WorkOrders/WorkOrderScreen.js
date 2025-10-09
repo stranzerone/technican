@@ -68,17 +68,17 @@ const AnimatedWorkOrderCard = ({ workOrder, previousScreen, uuid, isRemoving, on
         opacity: opacityAnim,
       }}
     >
-      <WorkOrderCard 
-        workOrder={workOrder} 
-        previousScreen={previousScreen} 
-        uuid={uuid} 
+      <WorkOrderCard
+        workOrder={workOrder}
+        previousScreen={previousScreen}
+        uuid={uuid}
       />
     </Animated.View>
   );
 };
 
 // New Item Indicator Component
-const NewItemIndicator = ({ isVisible,uuid }) => {
+const NewItemIndicator = ({ isVisible, uuid }) => {
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const scaleAnim = useRef(new Animated.Value(0.8)).current;
 
@@ -112,20 +112,20 @@ const NewItemIndicator = ({ isVisible,uuid }) => {
   if (!isVisible) return null;
 
   return (
-<Animated.View
-  style={[
-    styles.newItemIndicator,
-    {
-      opacity: fadeAnim,
-      transform: [{ scale: scaleAnim }],
-    },
-  ]}
->
-  <Icon name="plus-circle" size={16} color="#4CAF50" />
-  <Text style={styles.newItemText}>
-    {uuid ? "Refreshing List" : "Updated List"}
-  </Text>
-</Animated.View>
+    <Animated.View
+      style={[
+        styles.newItemIndicator,
+        {
+          opacity: fadeAnim,
+          transform: [{ scale: scaleAnim }],
+        },
+      ]}
+    >
+      <Icon name="plus-circle" size={16} color="#4CAF50" />
+      <Text style={styles.newItemText}>
+        {uuid ? "Refreshing List" : "Updated List"}
+      </Text>
+    </Animated.View>
 
   );
 };
@@ -144,12 +144,12 @@ const WorkOrderPage = ({ route }) => {
     "to": "2025-10-01",
     "workorderQuery": "",
     "workorderFilters": {
-        "asset": "Any",
-        "location": "Any",
-        "pm": "Any",
-        "team": "Any"
+      "asset": "Any",
+      "location": "Any",
+      "pm": "Any",
+      "team": "Any"
     }
-});
+  });
   const [loading, setLoading] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [inputNumber, setInputNumber] = useState('');
@@ -160,18 +160,18 @@ const WorkOrderPage = ({ route }) => {
   const [isInitialLoad, setIsInitialLoad] = useState(true);
   const [removingItems, setRemovingItems] = useState(new Set());
   const [showNewItemIndicator, setShowNewItemIndicator] = useState(false);
-const prevQrValueRef = useRef(null);
-const [selectedFlag, setSelectedFlag] = useState("No Delay");
-const [dropdownVisible, setDropdownVisible] = useState(false);
-const [CustomFilterVisible, setCustomFilterVisible] = useState(false);
+  const prevQrValueRef = useRef(null);
+  const [selectedFlag, setSelectedFlag] = useState("No Delay");
+  const [dropdownVisible, setDropdownVisible] = useState(false);
+  const [CustomFilterVisible, setCustomFilterVisible] = useState(false);
   const navigation = useNavigation();
   const dispatch = useDispatch();
   const users = useSelector((state) => state.users.data);
   const teams = useSelector((state) => state.teams.data);
-  const redWo = useSelector((state)=>state.workOrders.data.data)
-   const [workOrders, setWorkOrders] = useState( [] ); 
-   const [popupModel, setPopUpModel] = useState({});
-  const { ppmAsstPermissions, ppmWorkorder, nightMode,isOffline } = usePermissions();
+  const redWo = useSelector((state) => state.workOrders.data.data)
+  const [workOrders, setWorkOrders] = useState([]);
+  const [popupModel, setPopUpModel] = useState({});
+  const { ppmAsstPermissions, ppmWorkorder, nightMode, isOffline } = usePermissions();
   const colors = getColors(nightMode);
   useEffect(() => {
     if (!users?.length || !teams?.length) {
@@ -187,23 +187,23 @@ const [CustomFilterVisible, setCustomFilterVisible] = useState(false);
   const compareWorkOrders = (oldOrders, newOrders) => {
     const oldIds = new Set(oldOrders.map(getWorkOrderId));
     const newIds = new Set(newOrders.map(getWorkOrderId));
-    
+
     const removedIds = [...oldIds].filter(id => !newIds.has(id));
     const addedOrders = newOrders.filter(order => !oldIds.has(getWorkOrderId(order)));
-    
+
     return { removedIds, addedOrders };
   };
 
   const fetchData = async (page = 0, isLoadMore = false) => {
     if (isLoadMore) {
       setLoadingMore(true);
-    }else  {
-setLoading(true);
-// await new Promise(resolve => setTimeout(resolve, 2000)); // wait 2 seconds
-if(selectedCustomFilter.filter == "OPEN" && !qrValue){
-// setLoading(false);
-}
-}
+    } else {
+      setLoading(true);
+      // await new Promise(resolve => setTimeout(resolve, 2000)); // wait 2 seconds
+      if (selectedCustomFilter.filter == "OPEN" && !qrValue) {
+        // setLoading(false);
+      }
+    }
 
 
     try {
@@ -213,9 +213,9 @@ if(selectedCustomFilter.filter == "OPEN" && !qrValue){
           case "OW":
             if (wotype === "AS") {
               setShowNewItemIndicator(true)
-              const wo = await workOrderService.getAssetWorkOrder(qrValue, selectedCustomFilter.filter, page,selectedCustomFilter.flag,selectedCustomFilter.from,selectedCustomFilter.to);
+              const wo = await workOrderService.getAssetWorkOrder(qrValue, selectedCustomFilter.filter, page, selectedCustomFilter.flag, selectedCustomFilter.from, selectedCustomFilter.to);
               const merged = [...wo.data];
-              
+
               if (isLoadMore) {
                 setWorkOrders(prev => [...prev, ...merged]);
               } else {
@@ -224,9 +224,9 @@ if(selectedCustomFilter.filter == "OPEN" && !qrValue){
               setHasMoreData(merged?.length > 9);
             } else {
               setShowNewItemIndicator(true)
-              const wo = await workOrderService.getLocationWorkOrder(qrValue, selectedCustomFilter.filter, page,selectedCustomFilter.flag,selectedCustomFilter.from,selectedCustomFilter.to);
+              const wo = await workOrderService.getLocationWorkOrder(qrValue, selectedCustomFilter.filter, page, selectedCustomFilter.flag, selectedCustomFilter.from, selectedCustomFilter.to);
               const merged = [...wo.data];
-              
+
               if (isLoadMore) {
                 setWorkOrders(prev => [...prev, ...merged]);
               } else {
@@ -258,13 +258,13 @@ if(selectedCustomFilter.filter == "OPEN" && !qrValue){
 
           //   }
           // }
-          response = await workOrderService.getAllWorkOrders(selectedCustomFilter.filter,selectedCustomFilter.flag, page);
+          response = await workOrderService.getAllWorkOrders(selectedCustomFilter.filter, selectedCustomFilter.flag, page,selectedCustomFilter.from,selectedCustomFilter.to);
           if (isLoadMore) {
             setWorkOrders(prev => [...prev, ...(response.data || [])]);
           } else {
             handleDataUpdate(response.data || []);
           }
-          
+
           setHasMoreData(response.data?.length === 20);
         }
       }
@@ -322,19 +322,19 @@ if(selectedCustomFilter.filter == "OPEN" && !qrValue){
       //   }
       // }
       fetchData(0, false);
-    }, [qrValue, wotype, selectedFlag,selectedCustomFilter])
+    }, [qrValue, wotype, selectedFlag, selectedCustomFilter])
   );
-useEffect(() => {
-  if (prevQrValueRef.current !== qrValue) {
-    prevQrValueRef.current = qrValue;
-    setLoading(true); // Show loader
-    setWorkOrders([]); // Clear old data
-    setPageNo(0);
-    setHasMoreData(true);
-    setIsInitialLoad(true);
-    fetchData(0, false);
-  }
-}, [qrValue]);
+  useEffect(() => {
+    if (prevQrValueRef.current !== qrValue) {
+      prevQrValueRef.current = qrValue;
+      setLoading(true); // Show loader
+      setWorkOrders([]); // Clear old data
+      setPageNo(0);
+      setHasMoreData(true);
+      setIsInitialLoad(true);
+      fetchData(0, false);
+    }
+  }, [qrValue]);
 
 
   const permissionToAdd =
@@ -343,7 +343,7 @@ useEffect(() => {
 
 
   const applyCustomFilter = (data) => {
-   setSelectedCustomFilter(data);
+    setSelectedCustomFilter(data);
     setCustomFilterVisible(false);
     setPageNo(0);
     setHasMoreData(true);
@@ -368,7 +368,7 @@ useEffect(() => {
 
   const renderFooter = () => {
     if (!loadingMore) return null;
-    
+
     return (
       <View style={styles.footerLoader}>
         <ActivityIndicator size="small" color={colors.icon} />
@@ -380,7 +380,7 @@ useEffect(() => {
   const renderWorkOrderItem = ({ item, index }) => {
     const itemId = getWorkOrderId(item);
     const isRemoving = removingItems.has(itemId);
-    
+
     return (
       <AnimatedWorkOrderCard
         workOrder={item}
@@ -396,29 +396,29 @@ useEffect(() => {
   // position for dropdown - adjust to your layout or measure dynamically
   const dropdownPosition = { top: 120, left: 10, width: 140 };
 
-  
-const handleAddClick =() =>{
-  if(!isOffline){
-    setPopUpModel({
-      visible: true,
-      type: "error",
-      message: "You are currently offline. Please connect to the internet to add a new work order.",
-    })
-  }else
-  navigation.navigate('AddWo', {
-    qr: "no",
-    type: null,
-    screenType,
-    uuid: qrValue,
-  });
-}
+
+  const handleAddClick = () => {
+    if (!isOffline) {
+      setPopUpModel({
+        visible: true,
+        type: "error",
+        message: "You are currently offline. Please connect to the internet to add a new work order.",
+      })
+    } else
+      navigation.navigate('AddWo', {
+        qr: "no",
+        type: null,
+        screenType,
+        uuid: qrValue,
+      });
+  }
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <View className="flex flex-row items-center justify-between p-3 mt-1 rounded-md shadow-md"
         style={{ backgroundColor: colors.header }}>
         {/* Left: Flag & Filter */}
         <View className="flex flex-row items-center space-x-3">
-         {/* <TouchableOpacity
+          {/* <TouchableOpacity
             style={[styles.button, { backgroundColor: colors.button, borderColor: 'gray' }]}
             onPress={() => setDropdownVisible(true)}
       >
@@ -432,19 +432,20 @@ const handleAddClick =() =>{
             <Icon name="filter" size={17} color={colors.icon} />
             <Text style={{ color: colors.icon, marginLeft: 5 }}>Filter</Text>
           </TouchableOpacity>
-          
+
         </View>
-        
+
 
         {/* Center: Status */}
-<View style={{ alignItems: "center" }}>
-  <Text style={{ color: colors.whiteText, fontWeight: "600", fontSize: 18 }}>
-    {selectedCustomFilter.filter}
-  </Text>
-  <Text style={{ color: colors.whiteText, fontSize: 12, opacity: 0.5,textAlign:"center" }}>
-    {`   `}({selectedFlag})   {/* <- replace with your variable */}
-  </Text>
-</View>
+        <View style={{ alignItems: "center" }}>
+          <Text style={{ color: colors.whiteText, fontWeight: "600", fontSize: 18 }}>
+            {selectedCustomFilter.filter}
+          </Text>
+          <Text style={{ color: colors.whiteText, fontSize: 12, opacity: 0.5, textAlign: "center" }}>
+            {`   `}({selectedCustomFilter.flag})
+          </Text>
+          
+        </View>
 
         {/* Right: Add Button */}
         {ppmWorkorder.some((p) => p.includes('C')) && (
@@ -466,11 +467,11 @@ const handleAddClick =() =>{
           </TouchableOpacity>
         )}
       </View>
-     <CustomDropdown
+      <CustomDropdown
         nightMode={nightMode}
         visible={dropdownVisible}
         selectedValue={selectedFlag}
-        onSelect={(val) => {setSelectedFlag(val); setIsInitialLoad(true); }}
+        onSelect={(val) => { setSelectedFlag(val); setIsInitialLoad(true); }}
         onClose={() => setDropdownVisible(false)}
         dropdownPos={dropdownPosition}
       />
@@ -514,14 +515,14 @@ const handleAddClick =() =>{
       />
 
       {
-     popupModel.visible &&
-       <DynamicPopup
-        visible={popupModel.visible}
-        type={popupModel.type}
-        message={popupModel.message}
-        onOk={() =>setPopUpModel({visible:false})}
-        onClose={() => setPopUpModel({visible:false})}
-      />
+        popupModel.visible &&
+        <DynamicPopup
+          visible={popupModel.visible}
+          type={popupModel.type}
+          message={popupModel.message}
+          onOk={() => setPopUpModel({ visible: false })}
+          onClose={() => setPopUpModel({ visible: false })}
+        />
       }
     </View>
   );

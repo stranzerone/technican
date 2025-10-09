@@ -164,7 +164,7 @@ export const workOrderService = {
   },
 
 
-  getAllWorkOrders: async (selectedFilter, flag, page_no = 0) => {
+  getAllWorkOrders: async (selectedFilter, flag, page_no = 0,from,to) => {
     const user = await Common.getLoggedInUser()
     const params = {
       site_id: user.data.societyId,
@@ -177,16 +177,20 @@ export const workOrderService = {
       user_id: user.data.id,
       'api-token': user.data.api_token,
     };
-if (flag !== "All") {
-  params.flag_delay = (flag === "Delayed");
-}
+    if (flag !== "All") {
+      params.flag_delay = (flag === "Delayed");
+    }
+    if (from && to) {
+      params.from = from,
+        params.to = to
+    }
 
     const url = workOrderService.appendParamsInUrl(`${API_URL}/v3/workorder/filter`, params);
     const headers = await Util.getCommonAuth()
     const response = await ApiCommon.getReq(url, headers, params);
-// ⏱️ Add 7-second delay before returning response
-// await new Promise(resolve => setTimeout(resolve, 7000));
-return response;
+    // ⏱️ Add 7-second delay before returning response
+    // await new Promise(resolve => setTimeout(resolve, 7000));
+    return response;
 
   },
 
@@ -290,30 +294,30 @@ return response;
     return await ApiCommon.getReq(url, headers, params);
   },
 
-  getAssetWorkOrder: async (qrValue, selectedFilter,page,flag,from,to) => {
+  getAssetWorkOrder: async (qrValue, selectedFilter, page, flag, from, to) => {
     let user = await Common.getLoggedInUser()
-const params = {
-  asset_uuid: qrValue,
-  per_page: '10',
-  skip: 10 * page,
-  page_no: page + 1,
-  user_id: user.data.id,
-  site_id: user.data.societyId,
-  Status: selectedFilter,
-  "api-token": user.data.api_token,
-  "user-id": user.data.id
-};
+    const params = {
+      asset_uuid: qrValue,
+      per_page: '10',
+      skip: 10 * page,
+      page_no: page + 1,
+      user_id: user.data.id,
+      site_id: user.data.societyId,
+      Status: selectedFilter,
+      "api-token": user.data.api_token,
+      "user-id": user.data.id
+    };
 
-if (flag !== "All") {
-  params.flag_delay = flag === "Delayed";
-}
+    if (flag !== "All") {
+      params.flag_delay = flag === "Delayed";
+    }
 
-if (from && to) {
-  params.from = from;
-  params.to = to;
-}
+    if (from && to) {
+      params.from = from;
+      params.to = to;
+    }
 
-console.log(params,"this are params for asset",flag)
+    console.log(params, "this are params for asset", flag)
     const url = workOrderService.appendParamsInUrl(`${API_URL}/v3/workorder/assigned/asset?`, params);
     const headers = await Util.getCommonAuth()
     const response = await ApiCommon.getReq(url, headers, params);
@@ -322,30 +326,32 @@ console.log(params,"this are params for asset",flag)
 
 
 
-  getLocationWorkOrder: async (uuid, status,page,flag,from,to) => {
+  getLocationWorkOrder: async (uuid, status, page, flag, from, to) => {
     let user = await Common.getLoggedInUser()
     const params = {
       location_uuid: uuid,
       per_page: '10',
-      page_no: page+1,
+      page_no: page + 1,
       user_id: user.data.id,
       site_id: user.data.societyId,
       Status: status,
-      from:from,
-      to:to,
       "api-token": user.data.api_token,
       "user-id": user.data.id,
       "api-token": user.data.api_token,
       "user-id": user.data.id
     };
     if (flag !== "All") {
-  params.flag_delay = (flag === "Delayed");
-}
-console.log(params,"this are params for lcoation")
+      params.flag_delay = (flag === "Delayed");
+    }
+    if (from && to) {
+      params.from = from,
+        params.t0 = to
+    }
+    console.log(params, "this are params for lcoation")
     const url = workOrderService.appendParamsInUrl(`${API_URL}/v3/workorder/assigned/location?`, params);
     const headers = await Util.getCommonAuth()
     const response = await ApiCommon.getReq(url, headers, params);
-    console.log(response,'this is response for location work order')
+    console.log(response, 'this is response for location work order')
     return response
   },
 
@@ -401,10 +407,10 @@ console.log(params,"this are params for lcoation")
 
 
 
-  
 
 
-  markAsCompleteWo: async ({ item, remark,type="COMPLETED",wo_type}) => {
+
+  markAsCompleteWo: async ({ item, remark, type = "COMPLETED", wo_type }) => {
     const url = workOrderService.appendParamsInUrl(`${API_URL}/v3/workorder`);
     const headers = await Util.getCommonAuth()
     let user = await Common.getLoggedInUser()
@@ -418,41 +424,42 @@ console.log(params,"this are params for lcoation")
       return status ? status.uuid : ""; // Return found UUID or empty string if not found
     };
 
-// Parse existing _uh
-const existingUh = item._uh ? JSON.parse(item._uh) : [];
+    // Parse existing _uh
+    const existingUh = item._uh ? JSON.parse(item._uh) : [];
 
-// Create new entry
-const newUhEntry = {
-  t: moment().format("YYYY-MM-DD HH:mm:ss"),
-  s1: item.Status,    // current status
-  s: type,             // new status
-  u: user.data.id,
-  r: remark,
-};
+    // Create new entry
+    const newUhEntry = {
+      t: moment().format("YYYY-MM-DD HH:mm:ss"),
+      s1: item.Status,    // current status
+      s: type,             // new status
+      u: user.data.id,
+      r: remark,
+    };
 
-// Push the new entry
-existingUh.push(newUhEntry);
+    // Push the new entry
+    existingUh.push(newUhEntry);
 
-// Build payload
-const payload = {
-  ...(type !== "COMPLETED" && { _uh: JSON.stringify(existingUh) }),
-  Status: type,
-  closed_by: user.data.id,
-  completed_at: new Date().toISOString().replace("T", " ").split(".")[0],
-  site_uuid: parsedSocietyInfo,
-  status_uuid: getStatusUuid(type),
-  updated_at: new Date().toISOString().replace("T", " ").split(".")[0],
-  updated_by: user.data.id,
-  uuid: item.uuid,
-  type:wo_type
-};
-if(type=="COMPLETED"){
- payload.instruction_remark = remark
-}else{
-  payload.reasone = remark
-}
-     await updateWorkOrderInFile(item.uuid,type)
+    // Build payload
+    const payload = {
+      ...(type !== "COMPLETED" && { _uh: JSON.stringify(existingUh) }),
+      Status: type,
+      closed_by: user.data.id,
+      completed_at: new Date().toISOString().replace("T", " ").split(".")[0],
+      site_uuid: parsedSocietyInfo,
+      status_uuid: getStatusUuid(type),
+      updated_at: new Date().toISOString().replace("T", " ").split(".")[0],
+      updated_by: user.data.id,
+      uuid: item.uuid,
+      type: wo_type
+    };
+    if (type == "COMPLETED") {
+      payload.instruction_remark = remark
+    } else {
+      payload.reasone = remark
+    }
+    await updateWorkOrderInFile(item.uuid, type)
     const resp = await ApiCommon.putReq(url, payload, headers);
+    console.log(resp,'this is res for complete')
     return resp
   },
 
@@ -545,13 +552,13 @@ if(type=="COMPLETED"){
 
 
 
-  updateInstruction: async (payload, formData, id,isRemark) => {
+  updateInstruction: async (payload, formData, id, isRemark) => {
     const url = `${API_URL}/v3/inst?id=${payload.id}`;
     const headers = await Util.getCommonAuth()
     const response = await ApiCommon.putReq(url, payload, headers, formData);
     if (response.fromCache && !isRemark) {
       await updateInstructionInFile(payload.WoUuId, payload.id, payload.result, true)
-    } else if(!isRemark) {
+    } else if (!isRemark) {
       await updateInstructionInFile(payload.WoUuId, payload.id, payload.result, false)
     }
     return response
@@ -598,7 +605,7 @@ if(type=="COMPLETED"){
   },
 
 
-   compressAndConvertToBase64 : async (uri) => {
+  compressAndConvertToBase64: async (uri) => {
     try {
       const manipulatedImage = await ImageManipulator.manipulateAsync(
         uri,
@@ -619,82 +626,82 @@ if(type=="COMPLETED"){
   },
 
 
-addPdfToServerInstruction: async (uri, payload, isConnected) => {
-  try {
-    let user = await Common.getLoggedInUser();
-    const extension = uri.split('.').pop().toLowerCase();
-    const isImage = ['jpg', 'jpeg', 'png', 'heic', 'webp'].includes(extension);
-    const isPdf = extension === 'pdf';
-    const isExcel = ['xlsx', 'xls'].includes(extension);
+  addPdfToServerInstruction: async (uri, payload, isConnected) => {
+    try {
+      let user = await Common.getLoggedInUser();
+      const extension = uri.split('.').pop().toLowerCase();
+      const isImage = ['jpg', 'jpeg', 'png', 'heic', 'webp'].includes(extension);
+      const isPdf = extension === 'pdf';
+      const isExcel = ['xlsx', 'xls'].includes(extension);
 
-    // File setup
-    const fileName = `${Date.now()}.${extension}`;
-    const mimeType = isImage
-      ? `image/jpeg`
-      : isPdf
-      ? `application/pdf`
-      : isExcel
-      ? `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`
-      : '';
+      // File setup
+      const fileName = `${Date.now()}.${extension}`;
+      const mimeType = isImage
+        ? `image/jpeg`
+        : isPdf
+          ? `application/pdf`
+          : isExcel
+            ? `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`
+            : '';
 
-    const formData = new FormData();
-    let base64Data = null;
+      const formData = new FormData();
+      let base64Data = null;
 
-    if (isImage) {
-      // Compress & convert image to base64
-      base64Data = await workOrderService.compressAndConvertToBase64(uri);
-      formData.append('file', base64Data);
-    } else if (isPdf) {
-      // Convert PDF to base64
-      base64Data = await FileSystem.readAsStringAsync(uri, {
-        encoding: FileSystem.EncodingType.Base64,
-      });
-      formData.append('file', base64Data);
-    } else if (isExcel) {
-      // Send Excel as file blob, not base64
-      formData.append('file', {
-        uri,
-        type: mimeType,
-        name: fileName,
-      });
-    } else {
-      console.log('Unsupported file type:', extension);
-      return null;
+      if (isImage) {
+        // Compress & convert image to base64
+        base64Data = await workOrderService.compressAndConvertToBase64(uri);
+        formData.append('file', base64Data);
+      } else if (isPdf) {
+        // Convert PDF to base64
+        base64Data = await FileSystem.readAsStringAsync(uri, {
+          encoding: FileSystem.EncodingType.Base64,
+        });
+        formData.append('file', base64Data);
+      } else if (isExcel) {
+        // Send Excel as file blob, not base64
+        formData.append('file', {
+          uri,
+          type: mimeType,
+          name: fileName,
+        });
+      } else {
+        console.log('Unsupported file type:', extension);
+        return null;
+      }
+
+      // Common fields
+      formData.append('name', fileName);
+      formData.append('type', 'instruction');
+      formData.append('user-id', user.data.id);
+      formData.append('api-token', user.data.api_token);
+
+      const url = `${API_URL3}/v1/society/${user.data.societyId}/publicupload`;
+      const headers = await Util.getCommonAuth();
+
+      let response;
+      if (isConnected) {
+        response = await ApiCommon.postReq(url, payload, headers, formData);
+      } else {
+        // Offline: send only URI
+        response = await ApiCommon.postReq(url, payload, headers, uri);
+      }
+
+
+      // Update offline storage
+      await updateInstructionInFile(payload.WoUuId, payload.id, payload.result, true);
+
+      if (isConnected) {
+        payload.result = response?.data?.url || '';
+        const responseUpdate = await workOrderService.updateInstruction(payload);
+        return responseUpdate;
+      } else {
+        return response;
+      }
+    } catch (err) {
+      console.error('Error uploading file:', err);
+      throw err;
     }
-
-    // Common fields
-    formData.append('name', fileName);
-    formData.append('type', 'instruction');
-    formData.append('user-id', user.data.id);
-    formData.append('api-token', user.data.api_token);
-
-    const url = `${API_URL3}/v1/society/${user.data.societyId}/publicupload`;
-    const headers = await Util.getCommonAuth();
-
-    let response;
-    if (isConnected) {
-      response = await ApiCommon.postReq(url, payload, headers, formData);
-    } else {
-      // Offline: send only URI
-      response = await ApiCommon.postReq(url, payload, headers, uri);
-    }
-
-
-    // Update offline storage
-    await updateInstructionInFile(payload.WoUuId, payload.id, payload.result, true);
-
-    if (isConnected) {
-      payload.result = response?.data?.url || '';
-      const responseUpdate = await workOrderService.updateInstruction(payload);
-      return responseUpdate;
-    } else {
-      return response;
-    }
-  } catch (err) {
-    console.error('Error uploading file:', err);
-    throw err;
-  }
-},
+  },
 
 
 
@@ -729,7 +736,7 @@ addPdfToServerInstruction: async (uri, payload, isConnected) => {
         url += queryParams;
       }
     }
-console.log(url,'this is final url')
+    console.log(url, 'this is final url')
     return url;
   }
 };

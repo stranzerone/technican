@@ -308,10 +308,10 @@ const menuSections = [
         {
           id: "syncOfflineData",
           title: "Sync Offline Data",
-          subtitle: "Upload pending offline data to server",
-          icon: "upload-cloud",
+          subtitle: "get  data for offline use",
+          icon: "download-cloud",
           onPress: fetchFirstOfflineData,
-          showArrow: true,
+          showArrow: false,
         },
       ],
     },

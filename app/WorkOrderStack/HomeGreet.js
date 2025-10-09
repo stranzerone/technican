@@ -111,12 +111,7 @@ useEffect(() => {
         </View>
   
         {/* Action Button */}
-   { offline ?
-        <View className="bg-red-500  rounded px-2">
-          <Text style={{fontSize:11}} className=' font-bold text-white'>Offline</Text>
-        </View>
-        :
-null}
+
      
       </View>
 
@@ -263,10 +258,12 @@ null}
           {/* Status Indicator */}
           <View style={{ alignItems: "center" }}>
             {!fetchingOffline && queueLenghtFile === 0 ? (
-             <Animated.View style={{ transform: [{ scale: fetchingOffline ? tickAnimation : 1 }] }}>
-  <Feather name={!count ? "cloud-off" : "check-circle"} size={24} color="white" />
-</Animated.View>
-
+  offline ?
+        <View className="bg-red-500  rounded px-2">
+          <Text style={{fontSize:11}} className=' font-bold text-white'>Offline</Text>
+        </View>
+        :
+null
             ) : (
               <Animated.View
                 style={{
@@ -292,11 +289,7 @@ null}
                 marginTop: 2,
               }}
             >
-              {!count ? "Refresh": fetchingOffline
-                ? "Fetching"
-                : queueLenghtFile === 0
-                ? "Ready"
-                : "Pending"}
+              
             </Text>
           </View>
         </View>

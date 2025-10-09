@@ -18,25 +18,36 @@ export const Interceptor = {
     const ch_instructions = await readFromFile('ch_instructions');
 
 
-    const mapAllWorkorders = (Status = "OPEN", flag) => {
-      const now = new Date();
-      return Object.values(ch_workorders)
-        .filter(wo => {
-          const dueDate = new Date(wo["Due Date"]);
-          return (
-            (dueDate <= now && wo.Status == Status && flag !== undefined)
-              ? (flag ? (wo.flag_delay && wo.Status == Status)
-                : (!wo.flag_delay && wo.Status == Status))
-              : (wo && wo.Status == Status)
-          );
+const mapAllWorkorders = (Status = "OPEN", flag, from, to) => {
+  const now = new Date();
+  return Object.values(ch_workorders)
+    .filter(wo => {
+      const dueDate = new Date(wo["Due Date"]);
 
-        })
-        .map(wo => ({
-          as: {},
-          st: {},
-          wo: wo,
-        }));
-    };
+      // Determine if due date is within range or before now
+      const withinRange = from && to
+        ? dueDate >= new Date(from) && dueDate <= new Date(to)
+        : dueDate <= now;
+
+      if (!withinRange) return false;
+      if (wo.Status !== Status) return false;
+      if (wo.object_type === "HK") return false;
+
+      // Handle flag logic
+      if (flag !== undefined) {
+        if (flag && !wo.flag_delay) return false;
+        if (!flag && wo.flag_delay) return false;
+      }
+
+      return true;
+    })
+    .map(wo => ({
+      as: {},
+      st: {},
+      wo: wo,
+    }));
+};
+
 
     const excludedOfflineRoutes = [
       { route: '/v3/workorder', method: 'POST' },
@@ -102,7 +113,9 @@ export const Interceptor = {
           const selectedFilter = params?.Status?.toString();
           const page = params?.page_no?.toString()
           const flagFilter = params?.flag_delay
-          return { ...responseTemplate, data: mapAllWorkorders(selectedFilter, flagFilter) };
+          const from = params?.from
+          const to = params?.to
+          return { ...responseTemplate, data: mapAllWorkorders(selectedFilter, flagFilter,from,to) };
 
         case url.includes('/v3/workorder/assigned/asset?'):
           const assetBreakdown = params?.breakdown
