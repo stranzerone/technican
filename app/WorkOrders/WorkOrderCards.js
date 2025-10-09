@@ -77,7 +77,6 @@ const as = workOrder?.as || {};
       setRestrictedTime(Math.max(0, delTime - timeDiff));
     }
   }, [wo.wo_restriction_time, wo["Due Date"]]); // Dependencies are correct
-
   const workOrderClick = () => {
     if (instructionPermissions?.some((permission) => permission.includes('R'))) {
       if (workOrderReadPermission || uuid || (typeof wo?.status === 'string' && wo.status === 'OPEN') ) {
@@ -85,6 +84,7 @@ const as = workOrder?.as || {};
           workOrder: wo.uuid, // Use wo.uuid
           wo: wo,            // Pass the safer wo object
           as: as,
+          wo_type:workOrder.object_type,
           previousScreen: previousScreen,
           restricted: wo.flag_delay,
           restrictedTime: restrictedTime

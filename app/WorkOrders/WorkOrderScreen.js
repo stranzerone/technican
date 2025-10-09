@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import Icon from 'react-native-vector-icons/FontAwesome';
 import FilterOptions from './WorkOrderFilter';
+import CustomStyleFilter from './CustomFIlter';
 import WorkOrderCard from './WorkOrderCards';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import Loader from '../LoadingScreen/AnimatedLoader';
@@ -131,12 +132,24 @@ const NewItemIndicator = ({ isVisible,uuid }) => {
 
 const WorkOrderPage = ({ route }) => {
   const qrValue = route?.params?.qrValue || null;
-  const type = route?.params?.ScreenType || "OW";
   const wotype = route?.params?.wotype || null;
   const screenType = route?.params?.params?.screenType || "OW";
 
   const [filterVisible, setFilterVisible] = useState(false);
-  const [selectedFilter, setSelectedFilter] = useState('OPEN');
+  const [selectedCustomFilter, setSelectedCustomFilter] = useState({
+    "filter": "OPEN",
+    "flag": "No Delay",
+    "date": "Today",
+    "from": "2025-09-30",
+    "to": "2025-10-01",
+    "workorderQuery": "",
+    "workorderFilters": {
+        "asset": "Any",
+        "location": "Any",
+        "pm": "Any",
+        "team": "Any"
+    }
+});
   const [loading, setLoading] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [inputNumber, setInputNumber] = useState('');
@@ -150,6 +163,7 @@ const WorkOrderPage = ({ route }) => {
 const prevQrValueRef = useRef(null);
 const [selectedFlag, setSelectedFlag] = useState("No Delay");
 const [dropdownVisible, setDropdownVisible] = useState(false);
+const [CustomFilterVisible, setCustomFilterVisible] = useState(false);
   const navigation = useNavigation();
   const dispatch = useDispatch();
   const users = useSelector((state) => state.users.data);
@@ -186,7 +200,7 @@ const [dropdownVisible, setDropdownVisible] = useState(false);
     }else  {
 setLoading(true);
 // await new Promise(resolve => setTimeout(resolve, 2000)); // wait 2 seconds
-if(selectedFilter == "OPEN" && !qrValue){
+if(selectedCustomFilter.filter == "OPEN" && !qrValue){
 // setLoading(false);
 }
 }
@@ -199,9 +213,8 @@ if(selectedFilter == "OPEN" && !qrValue){
           case "OW":
             if (wotype === "AS") {
               setShowNewItemIndicator(true)
-              const bd = await workOrderService.getAssetWorkOrder(qrValue, selectedFilter, true, page,selectedFlag);
-              const wo = await workOrderService.getAssetWorkOrder(qrValue, selectedFilter, false, page,selectedFlag);
-              const merged = [...wo.data, ...bd.data];
+              const wo = await workOrderService.getAssetWorkOrder(qrValue, selectedCustomFilter.filter, page,selectedCustomFilter.flag,selectedCustomFilter.from,selectedCustomFilter.to);
+              const merged = [...wo.data];
               
               if (isLoadMore) {
                 setWorkOrders(prev => [...prev, ...merged]);
@@ -211,9 +224,8 @@ if(selectedFilter == "OPEN" && !qrValue){
               setHasMoreData(merged?.length > 9);
             } else {
               setShowNewItemIndicator(true)
-              const bd = await workOrderService.getLocationWorkOrder(qrValue, selectedFilter, true, page,selectedFlag);
-              const wo = await workOrderService.getLocationWorkOrder(qrValue, selectedFilter, false, page,selectedFlag);
-              const merged = [...wo.data, ...bd.data];
+              const wo = await workOrderService.getLocationWorkOrder(qrValue, selectedCustomFilter.filter, page,selectedCustomFilter.flag,selectedCustomFilter.from,selectedCustomFilter.to);
+              const merged = [...wo.data];
               
               if (isLoadMore) {
                 setWorkOrders(prev => [...prev, ...merged]);
@@ -246,7 +258,7 @@ if(selectedFilter == "OPEN" && !qrValue){
 
           //   }
           // }
-          response = await workOrderService.getAllWorkOrders(selectedFilter,selectedFlag, page);
+          response = await workOrderService.getAllWorkOrders(selectedCustomFilter.filter,selectedCustomFilter.flag, page);
           if (isLoadMore) {
             setWorkOrders(prev => [...prev, ...(response.data || [])]);
           } else {
@@ -310,7 +322,7 @@ if(selectedFilter == "OPEN" && !qrValue){
       //   }
       // }
       fetchData(0, false);
-    }, [qrValue, wotype, selectedFlag, selectedFilter])
+    }, [qrValue, wotype, selectedFlag,selectedCustomFilter])
   );
 useEffect(() => {
   if (prevQrValueRef.current !== qrValue) {
@@ -329,20 +341,14 @@ useEffect(() => {
     ppmWorkorder.some((p) => p.includes('C')) &&
     (ppmAsstPermissions?.some((p) => p.includes('R')) || qrValue);
 
-  const applyFilter = (filter) => {
-    setSelectedFilter(filter);
-    setFilterVisible(false);
+
+  const applyCustomFilter = (data) => {
+   setSelectedCustomFilter(data);
+    setCustomFilterVisible(false);
     setPageNo(0);
     setHasMoreData(true);
     setIsInitialLoad(true); // Reset initial load state for new filter
   };
-
-  const filteredWorkOrders =
-    screenType !== "UW" && inputNumber
-      ? workOrders?.filter((order) =>
-          order.wo['Sequence No'].includes(inputNumber)
-        )
-      : workOrders;
 
   const onRefresh = () => {
     setRefreshing(true);
@@ -351,12 +357,6 @@ useEffect(() => {
     fetchData(0, false);
   };
 
-  const toggleFlag = () => {
-    setFlag((prev) => !prev);
-    setPageNo(0);
-    setHasMoreData(true);
-    setIsInitialLoad(true);
-  };
 
   const handleLoadMore = () => {
     if (!loadingMore && hasMoreData && workOrders?.length > 0) {
@@ -418,15 +418,15 @@ const handleAddClick =() =>{
         style={{ backgroundColor: colors.header }}>
         {/* Left: Flag & Filter */}
         <View className="flex flex-row items-center space-x-3">
-         <TouchableOpacity
+         {/* <TouchableOpacity
             style={[styles.button, { backgroundColor: colors.button, borderColor: 'gray' }]}
             onPress={() => setDropdownVisible(true)}
       >
             <Icon name="flag" size={17} color={flag ? 'red' : colors.icon} />
-      </TouchableOpacity>
+      </TouchableOpacity> */}
 
           <TouchableOpacity
-            onPress={() => setFilterVisible(true)}
+            onPress={() => setCustomFilterVisible(true)}
             style={[styles.button, { backgroundColor: colors.filterBg }]}
           >
             <Icon name="filter" size={17} color={colors.icon} />
@@ -439,7 +439,7 @@ const handleAddClick =() =>{
         {/* Center: Status */}
 <View style={{ alignItems: "center" }}>
   <Text style={{ color: colors.whiteText, fontWeight: "600", fontSize: 18 }}>
-    {selectedFilter}
+    {selectedCustomFilter.filter}
   </Text>
   <Text style={{ color: colors.whiteText, fontSize: 12, opacity: 0.5,textAlign:"center" }}>
     {`   `}({selectedFlag})   {/* <- replace with your variable */}
@@ -502,22 +502,16 @@ const handleAddClick =() =>{
         />
       )}
 
-      {/* Filter Modal */}
-      {filterVisible && (
-        <Modal
-          animationType="slide"
-          transparent={true}
-          visible={filterVisible}
-          onRequestClose={() => setFilterVisible(false)}
-        >
-          <FilterOptions
-            filters={['OPEN', 'STARTED', 'COMPLETED', 'HOLD', 'CANCELLED', 'REOPEN']}
-            selectedFilter={selectedFilter}
-            applyFilter={applyFilter}
-            closeFilter={() => setFilterVisible(false)}
-          />
-        </Modal>
-      )}
+      {/* Custom Style Filter */}
+      <CustomStyleFilter
+        visible={CustomFilterVisible}
+        onClose={() => setCustomFilterVisible(false)}
+        selectedFilter={selectedCustomFilter.filter}
+        selectedFlag={selectedCustomFilter.flag}
+        selectedDate={selectedCustomFilter.date}
+        onApplyFilter={applyCustomFilter}
+        nightMode={nightMode}
+      />
 
       {
      popupModel.visible &&

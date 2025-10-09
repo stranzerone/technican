@@ -1,18 +1,16 @@
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
-import  { useCallback, useEffect, useState, useRef, useLayoutEffect } from "react";
+import { useCallback, useEffect, useState, useRef } from "react";
 import {
   View,
   Text,
   Pressable,
   ScrollView,
   useWindowDimensions,
-  Platform,
   StatusBar,
-  useColorScheme,
   Animated,
   TouchableOpacity,
 } from "react-native";
-import { Feather,FontAwesome } from "@expo/vector-icons";
+import { Feather, FontAwesome } from "@expo/vector-icons";
 import { usePermissions } from "../GlobalVariables/PermissionsContext";
 import { getQueueLength, readFromFile } from "../../offline/fileSystem/fileOperations";
 import { getOfflineData, syncOfflineQueue } from "../../offline/fileSystem/offlineSync";
@@ -26,33 +24,33 @@ const TechnicianDashboard = () => {
   const isTablet = width >= 768;
   const [animatedCards, setAnimatedCards] = useState({});
   const [refreshing, setRefreshing] = useState(false);
-  const [complaintsLenght,setComplaintsLength]  = useState(0)
+  const [complaintsLenght, setComplaintsLength] = useState(0)
   // Get all required values from global context
-  const { 
-    queueLength, 
-    syncStatus, 
+  const {
+    queueLength,
+    syncStatus,
     syncTime,
     setSyncTime,
     lastFetchedTime,
     setLastFetchedTime,
-    nightMode, 
-    fetchingOffline, 
-    setFetchingOffline ,
+    nightMode,
+    fetchingOffline,
+    setFetchingOffline,
     setQueueLength,
-    syncQueues, 
+    syncQueues,
     setSyncQueues,
     isOffline
   } = usePermissions();
-  
+
   const [queueLenghtFile, setQueueLengthFile] = useState(0);
   const [openWoLength, setOpenWoLength] = useState(0);
-  const [futureWo,setFutureWo]  = useState(0)
+  const [futureWo, setFutureWo] = useState(0)
   // Animation refs for sync status
   const cloudAnimation = useRef(new Animated.Value(0)).current;
   const pulseAnimation = useRef(new Animated.Value(1)).current;
   const rotateAnimation = useRef(new Animated.Value(0)).current;
   const tickAnimation = useRef(new Animated.Value(0)).current;
-  
+
   const isDarkMode = nightMode;
 
   // Color schemes
@@ -137,7 +135,7 @@ const TechnicianDashboard = () => {
       cloudAnimation.setValue(0);
       pulseAnimation.setValue(1);
       rotateAnimation.setValue(0);
-      
+
       // Animate tick mark when ready and queue is 0
       if (queueLenghtFile === 0) {
         Animated.sequence([
@@ -163,45 +161,45 @@ const TechnicianDashboard = () => {
 
 
 
-useFocusEffect(
-  useCallback(() => {
-    const checkTimeDifference = async () => {
-      try {
-        const storedTime = await AsyncStorage.getItem("lastFetched");
+  useFocusEffect(
+    useCallback(() => {
+      const checkTimeDifference = async () => {
+        try {
+          const storedTime = await AsyncStorage.getItem("lastFetched");
 
-        const now = moment();
+          const now = moment();
 
-        if (storedTime) {
-          const lastFetched = moment(storedTime, "YYYY-MM-DD HH:mm");
-          const diff = now.diff(lastFetched, "minutes");
+          if (storedTime) {
+            const lastFetched = moment(storedTime, "YYYY-MM-DD HH:mm");
+            const diff = now.diff(lastFetched, "minutes");
 
 
-          if (diff > 50) {
+            if (diff > 50) {
+              await refreshOfflineData();
+              const currentTime = now.format("YYYY-MM-DD HH:mm");
+              await AsyncStorage.setItem("lastFetched", currentTime);
+            } else {
+              console.log("Less than 50 mins, skipping refresh.");
+            }
+          } else {
+            // No previous record, fetch now
             await refreshOfflineData();
             const currentTime = now.format("YYYY-MM-DD HH:mm");
             await AsyncStorage.setItem("lastFetched", currentTime);
-          } else {
-            console.log("Less than 50 mins, skipping refresh.");
           }
-        } else {
-          // No previous record, fetch now
-          await refreshOfflineData();
-          const currentTime = now.format("YYYY-MM-DD HH:mm");
-          await AsyncStorage.setItem("lastFetched", currentTime);
+        } catch (err) {
+          console.log("Error checking time difference:", err);
         }
-      } catch (err) {
-        console.log("Error checking time difference:", err);
-      }
-    };
+      };
 
-    checkTimeDifference();
-  }, [])
-);
+      checkTimeDifference();
+    }, [])
+  );
 
 
 
 
-  
+
   // Interpolated values for animations
   const cloudTranslateY = cloudAnimation.interpolate({
     inputRange: [0, 1],
@@ -262,7 +260,7 @@ useFocusEffect(
     },
 
   ];
-  
+
   const handlePressIn = (key) => {
     setAnimatedCards(prev => ({ ...prev, [key]: true }));
   };
@@ -287,39 +285,39 @@ useFocusEffect(
         }
       };
 
-const getOpenWoLength = async () => {
-  try {
-    const response = await readFromFile('ch_workorders');
-    const com_response = await readFromFile('ch_complaints');
+      const getOpenWoLength = async () => {
+        try {
+          const response = await readFromFile('ch_workorders');
+          const com_response = await readFromFile('ch_complaints');
 
-    const now = new Date();
+          const now = new Date();
 
-    // Filter work orders by due date
-    const filteredWorkorders = Object.values(response).filter(wo => {
-      const dueDate = new Date(wo["Due Date"]);
-      return dueDate <= now;
-    });
-
-
-       const filteredFutureWorkorders = Object.values(response).filter(wo => {
-      const dueDate = new Date(wo["Due Date"]);
-      return dueDate >= now;
-    });
+          // Filter work orders by due date
+          const filteredWorkorders = Object.values(response).filter(wo => {
+            const dueDate = new Date(wo["Due Date"]);
+            return dueDate <= now;
+          });
 
 
-    // Filter complaints with status === "open"
-    const openComplaints = Object.values(com_response.data).filter(
-      c => c.status?.toLowerCase() === 'open'
-    );
+          const filteredFutureWorkorders = Object.values(response).filter(wo => {
+            const dueDate = new Date(wo["Due Date"]);
+            return dueDate >= now;
+          });
 
- 
-    setComplaintsLength(openComplaints.length);
-    setOpenWoLength(filteredWorkorders.length);
-    setFutureWo(filteredFutureWorkorders.length)
-  } catch (error) {
-    console.log('Error getting open work orders length:', error);
-  }
-};
+
+          // Filter complaints with status === "open"
+          const openComplaints = Object.values(com_response.data).filter(
+            c => c.status?.toLowerCase() === 'open'
+          );
+
+
+          setComplaintsLength(openComplaints.length);
+          setOpenWoLength(filteredWorkorders.length);
+          setFutureWo(filteredFutureWorkorders.length)
+        } catch (error) {
+          console.log('Error getting open work orders length:', error);
+        }
+      };
 
 
       // Always run once on focus
@@ -335,27 +333,27 @@ const getOpenWoLength = async () => {
       return () => {
         if (intervalId) clearInterval(intervalId);
       };
-    }, [syncStatus, queueLenghtFile,fetchingOffline])
+    }, [syncStatus, queueLenghtFile, fetchingOffline])
   );
 
   const refreshOfflineData = async () => {
     try {
-      if(!isOffline){
+      if (!isOffline) {
         return
       }
       // Set global loading state to true before starting
       setFetchingOffline(true);
 
       // Call the offline data fetch function
-      if(queueLength){
-      await syncOfflineQueue(queueLength,setQueueLength,syncQueues, setSyncQueues,setSyncTime)
+      if (queueLength) {
+        await syncOfflineQueue(queueLength, setQueueLength, syncQueues, setSyncQueues, setSyncTime)
       }
-      await getOfflineData(setFetchingOffline,setLastFetchedTime);
-       const currentTime = moment().format("HH:mm");
-       await AsyncStorage.setItem("lastFetched", currentTime);
+      await getOfflineData(setFetchingOffline, setLastFetchedTime);
+      const currentTime = moment().format("HH:mm");
+      await AsyncStorage.setItem("lastFetched", currentTime);
       // Note: setFetchingOffline(false) should be called inside getOfflineData
       // when the operation completes, but we'll add a safety net here
-      
+
     } catch (error) {
       console.log(error, 'error in refreshOfflineData');
       // Ensure we reset the loading state even if there's an error
@@ -367,47 +365,47 @@ const getOpenWoLength = async () => {
     <View style={{ flex: 1, backgroundColor: theme.backgroundColor }}>
       <StatusBar barStyle={theme.statusBarStyle} backgroundColor={theme.backgroundColor} />
 
-      <ScrollView 
-      className="pb-72"
+      <ScrollView
+        className="pb-72"
         style={{ flex: 1 }}
         contentContainerStyle={{ padding: 12, paddingBottom: 64 }}
         showsVerticalScrollIndicator={false}
       >
         {/* Offline Sync Card (previously Work Progress Card) */}
-   {true && (
-  <OfflineSyncCard
-    theme={theme}
-    count={workCategories[0].count}
-    isDarkMode={isDarkMode}
-    syncStatus={syncStatus}
-    queueLenghtFile={queueLenghtFile}
-    cloudAnimation={cloudAnimation}
-    rotateInterpolate={rotateInterpolate}
-    refreshing={refreshing}
-    fetchingOffline={fetchingOffline}
-    refreshOfflineData={refreshOfflineData}
-    syncTime={syncTime}
-    setSyncTime={setSyncTime}
-    tickAnimation={tickAnimation}
-    pulseAnimation={pulseAnimation}
-    cloudTranslateY={cloudTranslateY}
-    cloudOpacity={cloudOpacity}
-    syncQueues={syncQueues}
-    isOffline={isOffline}
-  />
-)}
+        {true && (
+          <OfflineSyncCard
+            theme={theme}
+            count={workCategories[0].count}
+            isDarkMode={isDarkMode}
+            syncStatus={syncStatus}
+            queueLenghtFile={queueLenghtFile}
+            cloudAnimation={cloudAnimation}
+            rotateInterpolate={rotateInterpolate}
+            refreshing={refreshing}
+            fetchingOffline={fetchingOffline}
+            refreshOfflineData={refreshOfflineData}
+            syncTime={syncTime}
+            setSyncTime={setSyncTime}
+            tickAnimation={tickAnimation}
+            pulseAnimation={pulseAnimation}
+            cloudTranslateY={cloudTranslateY}
+            cloudOpacity={cloudOpacity}
+            syncQueues={syncQueues}
+            isOffline={isOffline}
+          />
+        )}
 
 
         {/* Work Categories Section */}
         <Text style={{ fontSize: 16, fontWeight: "600", color: theme.textPrimary, marginBottom: 10, marginTop: 6 }}>
           Quick Access
         </Text>
-        
+
         {/* Work Categories Grid - now with larger cards */}
-        <View style={{ 
-          flexDirection: "row", 
-          flexWrap: "wrap", 
-          justifyContent: "space-between" 
+        <View style={{
+          flexDirection: "row",
+          flexWrap: "wrap",
+          justifyContent: "space-between"
         }}>
           {workCategories.map((category) => (
             <Pressable
@@ -441,8 +439,8 @@ const getOpenWoLength = async () => {
               }}
             >
               <View style={{ flexDirection: "row", justifyContent: "space-between", marginBottom: 10 }}>
-                <Text style={{ 
-                  color: category.id === "OW" ? "#FFFFFF" : theme.textPrimary, 
+                <Text style={{
+                  color: category.id === "OW" ? "#FFFFFF" : theme.textPrimary,
                   fontSize: 15, // Increased font size
                   fontWeight: "600",
                   width: '80%',
@@ -451,59 +449,59 @@ const getOpenWoLength = async () => {
                 }}>
                   {category.name}
                 </Text>
-                <Feather 
-                  name="more-vertical" 
-                  size={16} 
-                  color={category.id === "OW" ? "#FFFFFF" : theme.textSecondary} 
+                <Feather
+                  name="more-vertical"
+                  size={16}
+                  color={category.id === "OW" ? "#FFFFFF" : theme.textSecondary}
                 />
               </View>
-              
-              <Text style={{ 
-                color: category.id === "OW" ? "rgba(255,255,255,0.7)" : theme.textSecondary, 
+
+              <Text style={{
+                color: category.id === "OW" ? "rgba(255,255,255,0.7)" : theme.textSecondary,
                 fontSize: 12, // Increased font size
                 marginBottom: 14 // Increased margin
               }}>
-                {category.active ? category.id === "OW" && lastFetchedTime? `refreshed at ${lastFetchedTime}` : "Tap to view" : "coming soon"}
+                {category.active ? category.id === "OW" && lastFetchedTime ? `refreshed at ${lastFetchedTime}` : "Tap to view" : "coming soon"}
               </Text>
-              
-     <View className="absolute bottom-2 left-2 right-2 flex-row justify-between items-end">
-  {/* Left side - Count + Items (hidden but space preserved if no count) */}
-  {category.id == "OW" ? (
-    <View className="px-2 py-1">
-      <Text style={{
-        color: category.id === "OW" ? "#FFFFFF" : theme.primaryColor,
-        fontSize: 22,
-        fontWeight: "bold"
-      }}>
-        {category.count}
-        <Text style={{
-          fontSize: 12,
-          fontWeight: "normal",
-          color: category.id === "OW" ? "rgba(255,255,255,0.7)" : theme.textSecondary
-        }}>
-          {" "}latest Wo
-        </Text>
-      </Text>
-    </View>
-  ) : (
-    // Invisible spacer to preserve layout
-    <View className="px-2 py-1 opacity-0">
-      <Text style={{ fontSize: 22 }}>0<Text style={{ fontSize: 12 }}> items</Text></Text>
-    </View>
-  )}
 
-  {/* Right side - Icon */}
-  <View
-    className="w-10 h-10 rounded-full items-center justify-center"
-    style={{ backgroundColor: category.iconBgColor }}
-  >
-    <Feather
-      name={category.icon}
-      size={20}
-      color={category.color}
-    />
-  </View>
-</View>
+              <View className="absolute bottom-2 left-2 right-2 flex-row justify-between items-end">
+                {/* Left side - Count + Items (hidden but space preserved if no count) */}
+                {category.id == "OW" ? (
+                  category.count ? <View className="px-2 py-1">
+                    <Text style={{
+                      color: category.id === "OW" ? "#FFFFFF" : theme.primaryColor,
+                      fontSize: 22,
+                      fontWeight: "bold"
+                    }}>
+                      {category.count}
+                      <Text style={{
+                        fontSize: 12,
+                        fontWeight: "normal",
+                        color: category.id === "OW" ? "rgba(255,255,255,0.7)" : theme.textSecondary
+                      }}>
+                        {" "}latest Wo
+                      </Text>
+                    </Text>
+                  </View> : <View></View>
+                ) : (
+                  // Invisible spacer to preserve layout
+                  <View className="px-2 py-1 opacity-0">
+                    <Text style={{ fontSize: 22 }}>0<Text style={{ fontSize: 12 }}> items</Text></Text>
+                  </View>
+                )}
+
+                {/* Right side - Icon */}
+                <View
+                  className="w-10 h-10 rounded-full items-center justify-center"
+                  style={{ backgroundColor: category.iconBgColor }}
+                >
+                  <Feather
+                    name={category.icon}
+                    size={20}
+                    color={category.color}
+                  />
+                </View>
+              </View>
 
 
             </Pressable>
@@ -511,23 +509,23 @@ const getOpenWoLength = async () => {
         </View>
 
       </ScrollView>
-       <View className="absolute bottom-10 w-full items-center">
+      <View className="absolute bottom-10 w-full items-center">
         <TouchableOpacity onPress={() => navigation.navigate("QRCode")} className="flex-row items-center px-4 py-3 rounded-2xl bg-[#1996D3] shadow-md">
-        {/* QR Icon */}
-        <View className="bg-gray-200 p-1 flex items-center justify-center w-8 h-8 rounded-full ">
-        <FontAwesome name="qrcode" size={20} color="#1996D3" />
+          {/* QR Icon */}
+          <View className="bg-gray-200 p-1 flex items-center justify-center w-8 h-8 rounded-full ">
+            <FontAwesome name="qrcode" size={20} color="#1996D3" />
 
-        </View>
+          </View>
 
-        {/* Spacer */}
-        <View className="w-3" />
+          {/* Spacer */}
+          <View className="w-3" />
 
-        {/* Label */}
-        <Text className="text-white text-base font-black">
-          Click here to Scan
-        </Text>
-      </TouchableOpacity>
-    </View>
+          {/* Label */}
+          <Text className="text-white text-base font-black">
+            Click here to Scan
+          </Text>
+        </TouchableOpacity>
+      </View>
     </View>
   );
 };

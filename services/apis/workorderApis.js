@@ -290,25 +290,30 @@ return response;
     return await ApiCommon.getReq(url, headers, params);
   },
 
-  getAssetWorkOrder: async (qrValue, selectedFilter, breakdown,page,flag) => {
+  getAssetWorkOrder: async (qrValue, selectedFilter,page,flag,from,to) => {
     let user = await Common.getLoggedInUser()
-    const params = {
-      asset_uuid: qrValue,
-      per_page: '10',
-      skip:10 * page,
-      page_no: page +1,
-      "user_id": user.data.id,
-      site_id: user.data.societyId,
-      Status: selectedFilter,
-      breakdown: breakdown,
-      "api-token": user.data.api_token,
-      "user-id": user.data.id,
-      "api-token": user.data.api_token,
-      "user-id": user.data.id
-    };
-    if (flag !== "All") {
-  params.flag_delay = (flag === "Delayed");
+const params = {
+  asset_uuid: qrValue,
+  per_page: '10',
+  skip: 10 * page,
+  page_no: page + 1,
+  user_id: user.data.id,
+  site_id: user.data.societyId,
+  Status: selectedFilter,
+  "api-token": user.data.api_token,
+  "user-id": user.data.id
+};
+
+if (flag !== "All") {
+  params.flag_delay = flag === "Delayed";
 }
+
+if (from && to) {
+  params.from = from;
+  params.to = to;
+}
+
+console.log(params,"this are params for asset",flag)
     const url = workOrderService.appendParamsInUrl(`${API_URL}/v3/workorder/assigned/asset?`, params);
     const headers = await Util.getCommonAuth()
     const response = await ApiCommon.getReq(url, headers, params);
@@ -317,17 +322,17 @@ return response;
 
 
 
-  getLocationWorkOrder: async (uuid, status, breakdownActive,page,flag) => {
+  getLocationWorkOrder: async (uuid, status,page,flag,from,to) => {
     let user = await Common.getLoggedInUser()
     const params = {
       location_uuid: uuid,
       per_page: '10',
-      skip:10 * page,
-      page_no: page + 1,
+      page_no: page+1,
       user_id: user.data.id,
       site_id: user.data.societyId,
       Status: status,
-      breakdown: breakdownActive,
+      from:from,
+      to:to,
       "api-token": user.data.api_token,
       "user-id": user.data.id,
       "api-token": user.data.api_token,
@@ -336,9 +341,11 @@ return response;
     if (flag !== "All") {
   params.flag_delay = (flag === "Delayed");
 }
+console.log(params,"this are params for lcoation")
     const url = workOrderService.appendParamsInUrl(`${API_URL}/v3/workorder/assigned/location?`, params);
     const headers = await Util.getCommonAuth()
     const response = await ApiCommon.getReq(url, headers, params);
+    console.log(response,'this is response for location work order')
     return response
   },
 
@@ -397,7 +404,7 @@ return response;
   
 
 
-  markAsCompleteWo: async ({ item, remark,type="COMPLETED"}) => {
+  markAsCompleteWo: async ({ item, remark,type="COMPLETED",wo_type}) => {
     const url = workOrderService.appendParamsInUrl(`${API_URL}/v3/workorder`);
     const headers = await Util.getCommonAuth()
     let user = await Common.getLoggedInUser()
@@ -437,13 +444,13 @@ const payload = {
   updated_at: new Date().toISOString().replace("T", " ").split(".")[0],
   updated_by: user.data.id,
   uuid: item.uuid,
+  type:wo_type
 };
 if(type=="COMPLETED"){
  payload.instruction_remark = remark
 }else{
   payload.reasone = remark
 }
-console.log(payload,'this is payload for mark as complete')
      await updateWorkOrderInFile(item.uuid,type)
     const resp = await ApiCommon.putReq(url, payload, headers);
     return resp
@@ -702,7 +709,7 @@ addPdfToServerInstruction: async (uri, payload, isConnected) => {
 
 
   getOfflineCache: async () => {
-    const url = workOrderService.appendParamsInUrl(`${API_URL}/v4/my/app/cache`);
+    const url = workOrderService.appendParamsInUrl(`${API_URL}/v5/my/app/cache`);
     const headers = await Util.getCommonAuth()
     return await ApiCommon.getReq(url, headers);
   },
@@ -722,7 +729,7 @@ addPdfToServerInstruction: async (uri, payload, isConnected) => {
         url += queryParams;
       }
     }
-
+console.log(url,'this is final url')
     return url;
   }
 };

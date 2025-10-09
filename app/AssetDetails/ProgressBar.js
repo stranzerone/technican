@@ -6,7 +6,7 @@ import DynamicPopup from '../DynamivPopUps/DynapicPopUpScreen';
 import { workOrderService } from '../../services/apis/workorderApis';
 import { usePermissions } from '../GlobalVariables/PermissionsContext';
 
-const ProgressPage = ({ data, wo,canComplete,id,sequence,restricted }) => {
+const ProgressPage = ({ data, wo,canComplete,id,sequence,restricted,wo_type}) => {
   const [remark, setRemark] = useState('');
   const [lock,setLock] = useState(false)
   const [count, setCount] = useState(0);
@@ -69,7 +69,7 @@ if(mandatoryItems.length === manCount &&( wo.Status == "OPEN" || wo.Status == "R
     try {
       setLock(true)
       setCanMarkComplete(false)
-      const response =  await workOrderService.markAsCompleteWo({item:wo, remark:remark,type:"COMPLETED"});
+      const response =  await workOrderService.markAsCompleteWo({item:wo, remark:remark,type:"COMPLETED",wo_type});
       setRemark(''); // Reset the remark input
       setModalVisible(false); // Close the modal
 

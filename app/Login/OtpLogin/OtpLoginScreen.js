@@ -12,10 +12,10 @@ import {
   KeyboardAvoidingView,
   Platform,
 } from 'react-native';
-import { otpLoginApi } from '../../../service/LoginWithOtp/LoginWithOtpApi';
 import otpSvg from '../../../assets/SvgImages/otp.png'; // Ensure the path to your image is correct
 import DynamicPopup from '../../DynamivPopUps/DynapicPopUpScreen'; // Import DynamicPopup
 import { usePermissions } from '../../GlobalVariables/PermissionsContext';
+import { LoginSrv } from '../../../services/LoginSrv';
 
 const PhoneNumberPage = ({ navigation }) => {
   const [phoneNumber, setPhoneNumber] = useState('');
@@ -36,8 +36,11 @@ const PhoneNumberPage = ({ navigation }) => {
 
     setLoading(true);
     try {
-      const response = await otpLoginApi(phoneNumber);
-      
+      const payload = {
+      identity: phoneNumber, // Use the phoneNumber passed to the function
+      app_roles: ['admin', 'groundstaff', 'supervisor'], // Correct array syntax
+    }
+      const response = await LoginSrv.generateOtp(payload);
       // Delay navigation to allow keyboard to dismiss
       setTimeout(() => {
         if (response.status === 'success') {

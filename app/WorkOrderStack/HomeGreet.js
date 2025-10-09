@@ -47,16 +47,16 @@ const OfflineSyncCard = ({
       }
     };
 
-    const fetchFirstOfflineData = async () => {
-      const currentOfflineStatus = await AsyncStorage.getItem('getOfflineData');
-      if (currentOfflineStatus === "false") {
-      await refreshOfflineData()
-      await AsyncStorage.setItem('getOfflineData', "true");
-      }
-    }
+    // const fetchFirstOfflineData = async () => {
+    //   const currentOfflineStatus = await AsyncStorage.getItem('getOfflineData');
+    //   if (currentOfflineStatus === "false") {
+    //   await refreshOfflineData()
+    //   await AsyncStorage.setItem('getOfflineData', "true");
+    //   }
+    // }
 
     fetchUser();
-    fetchFirstOfflineData()
+    // fetchFirstOfflineData()
   }, []);
 
 useEffect(() => {
@@ -116,39 +116,7 @@ useEffect(() => {
           <Text style={{fontSize:11}} className=' font-bold text-white'>Offline</Text>
         </View>
         :
-   <Pressable
-          onPress={isOfflineEnabled ? refreshOfflineData : handleEnableOffline}
-          disabled={fetchingOffline || offline}
-          style={({ pressed }) => ({
-            opacity: pressed || fetchingOffline ? 0.7 : 1,
-            backgroundColor: "rgba(255, 255, 255, 0.2)",
-            padding: 6,
-            borderRadius: 20,
-          })}
-        >
-          <Animated.View
-            style={{
-              transform: [
-                {
-                  rotate:
-                    refreshing || fetchingOffline ? rotateInterpolate : "0deg",
-                },
-              ],
-            }}
-          >
-            <Feather
-              name={
-                !isOfflineEnabled
-                  ? "wifi-off"
-                  : refreshing || fetchingOffline
-                  ? "loader"
-                  : "refresh-cw"
-              }
-              size={16}
-              color="#FFFFFF"
-            />
-          </Animated.View>
-        </Pressable>}
+null}
      
       </View>
 
