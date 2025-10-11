@@ -68,7 +68,6 @@ import InventoryOptionsScreen from '../Inventory/InventoryMainScreen';
 import IRItemsScreen from '../Inventory/IR/IssueRequestScreen';
 import CreateIRScreen from '../Inventory/IR/RaiseIssueRequest';
 import IRDetailScreen from '../Inventory/IR/IRItemInfo';
-import FilteredWorkOrderPage from '../WorkOrders/ScannedWorkOrder';
 
 const QRCodeStack = () => (
   <Stack.Navigator screenOptions={{ headerShown: false }}>
@@ -77,7 +76,6 @@ const QRCodeStack = () => (
     <Stack.Screen name="IssuedRequests" component={IRItemsScreen} />
     <Stack.Screen name="CreateIssueRequest" component={CreateIRScreen} />
     <Stack.Screen name="IrDetail" component={IRDetailScreen} />
-    <Stack.Screen name="ScannedWo" component={FilteredWorkOrderPage} />
     <Stack.Screen name="ScannedWoInsturctions" component={BuggyListTopTabs} />
   </Stack.Navigator>
 );

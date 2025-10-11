@@ -28,27 +28,13 @@ const AmazonStyleFilter = ({
   const [activeSection, setActiveSection] = useState('status');
   const [localFilter, setLocalFilter] = useState(selectedFilter || 'OPEN');
   const [localFlag, setLocalFlag] = useState(selectedFlag || 'No Delay');
-  const [localDate, setLocalDate] = useState(selectedDate || 'all');
+  const [localDate, setLocalDate] = useState(selectedDate || 'Today');
   const [customDateFrom, setCustomDateFrom] = useState('');
   const [customDateTo, setCustomDateTo] = useState('');
   const [fromPickerOpen, setFromPickerOpen] = useState(false);
   const [toPickerOpen, setToPickerOpen] = useState(false);
   const [fromDateObj, setFromDateObj] = useState(null);
   const [toDateObj, setToDateObj] = useState(null);
-  const [workorderQuery, setWorkorderQuery] = useState('');
-  const [assetOpt, setAssetOpt] = useState('Any');
-  const [locationOpt, setLocationOpt] = useState('Any');
-  const [pmOpt, setPmOpt] = useState('Any');
-  const [teamOpt, setTeamOpt] = useState('Any');
-  const [assetOpen, setAssetOpen] = useState(false);
-  const [locationOpen, setLocationOpen] = useState(false);
-  const [pmOpen, setPmOpen] = useState(false);
-  const [teamOpen, setTeamOpen] = useState(false);
-
-  const dummyAsset = ['Any', 'Asset A', 'Asset B', 'Asset C'];
-  const dummyLocation = ['Any', 'Building 1', 'Building 2', 'Yard'];
-  const dummyPm = ['Any', 'PM Type 1', 'PM Type 2'];
-  const dummyTeam = ['Any', 'Team Alpha', 'Team Beta'];
 
   const slideAnim = useRef(new Animated.Value(-width)).current;
   const overlayAnim = useRef(new Animated.Value(0)).current;
@@ -64,12 +50,13 @@ const AmazonStyleFilter = ({
     sidebarBg: nightMode ? '#2a2a2a' : '#f5f5f5',
     sidebarActive: nightMode ? '#3a3a3a' : '#e8e8e8',
   };
+  console.log(localDate,'this is local date')
 
   useEffect(() => {
     if (visible) {
       setLocalFilter(selectedFilter || 'OPEN');
       setLocalFlag(selectedFlag || 'No Delay');
-      setLocalDate(selectedDate || 'all');
+      setLocalDate(selectedDate || 'Today');
       Animated.parallel([
         Animated.timing(slideAnim, { toValue: 0, duration: 300, useNativeDriver: true }),
         Animated.timing(overlayAnim, { toValue: 1, duration: 300, useNativeDriver: false }),
@@ -90,7 +77,7 @@ const AmazonStyleFilter = ({
       to = moment().format('YYYY-MM-DD');
     } else if (localDate === 'Yesterday') {
       from = moment().subtract(1, 'day').format('YYYY-MM-DD');
-      to = moment().format('YYYY-MM-DD');
+      to =  moment().subtract(1, 'day').format('YYYY-MM-DD');
     } else if (localDate === 'custom') {
       from = customDateFrom ? moment(customDateFrom).format('YYYY-MM-DD') : '';
       to = customDateTo ? moment(customDateTo).format('YYYY-MM-DD') : '';
@@ -102,8 +89,6 @@ const AmazonStyleFilter = ({
       date: localDate,
       from,
       to,
-      workorderQuery,
-      workorderFilters: { asset: assetOpt, location: locationOpt, pm: pmOpt, team: teamOpt },
     });
     onClose?.();
   };
@@ -111,15 +96,9 @@ const AmazonStyleFilter = ({
   const handleReset = () => {
     setLocalFilter('OPEN');
     setLocalFlag('No Delay');
-    setLocalDate('all');
-    setCustomDateFrom('');
-    setCustomDateTo('');
-    setWorkorderQuery('');
-    setAssetOpt('Any');
-    setLocationOpt('Any');
-    setPmOpt('Any');
-    setTeamOpt('Any');
+    setLocalDate('Today');
   };
+  console.log(localDate,'thi si local')
 
   const InlineDropdown = ({ label, value, open, setOpen, options, onSelect }) => (
     <View style={{ marginTop: 12 }}>
@@ -192,7 +171,7 @@ const AmazonStyleFilter = ({
             onPress={() => setLocalDate(date)}
           >
             <Text style={[styles.optionText, { color: localDate === date ? colors.primary : colors.text, fontWeight: localDate === date ? '600' : '400' }]}>{date}</Text>
-            {localDate === date && <Icon name="check" size={16} color={colors.primary} style={styles.checkIcon} />}
+            {localDate == date && <Icon name="check" size={16} color={colors.primary} style={styles.checkIcon} />}
           </TouchableOpacity>
         ))}
 
@@ -209,14 +188,14 @@ const AmazonStyleFilter = ({
             <View style={styles.dateInputRow}>
               <Text style={[styles.dateLabel, { color: colors.textSecondary }]}>From:</Text>
               <TouchableOpacity style={[styles.dateInput, { borderColor: colors.border, backgroundColor: colors.surface, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }]} onPress={() => setFromPickerOpen(true)}>
-                <Text style={{ color: customDateFrom ? colors.text : colors.textSecondary }}>{customDateFrom || 'Select Date'}</Text>
+                <Text style={{ color: customDateFrom ? colors.text : colors.textSecondary }}>{customDateFrom || 'Date'}</Text>
                 <Icon name="calendar" size={16} color={colors.textSecondary} />
               </TouchableOpacity>
             </View>
             <View style={styles.dateInputRow}>
               <Text style={[styles.dateLabel, { color: colors.textSecondary }]}>To:</Text>
               <TouchableOpacity style={[styles.dateInput, { borderColor: colors.border, backgroundColor: colors.surface, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }]} onPress={() => setToPickerOpen(true)}>
-                <Text style={{ color: customDateTo ? colors.text : colors.textSecondary }}>{customDateTo || 'Select Date'}</Text>
+                <Text style={{ color: customDateTo ? colors.text : colors.textSecondary }}>{customDateTo || 'Date'}</Text>
                 <Icon name="calendar" size={16} color={colors.textSecondary} />
               </TouchableOpacity>
             </View>
@@ -242,23 +221,7 @@ const AmazonStyleFilter = ({
     </View>
   );
 
-  const renderWorkorderSection = () => (
-    <View style={styles.section}>
-      <Text style={[styles.sectionTitle, { color: colors.text }]}>Workorder</Text>
-      <View style={{ marginTop: 8 }}>
-        <View style={styles.searchBar}>
-          <Icon name="search" size={16} color={colors.textSecondary} style={{ marginRight: 8 }} />
-          <View style={{ flex: 1 }}>
-            <Text style={{ color: colors.text, fontSize: 14 }}>{workorderQuery || 'Search by any field'}</Text>
-          </View>
-        </View>
-        <InlineDropdown label="Asset" value={assetOpt} open={assetOpen} setOpen={(o) => { setAssetOpen(o); setLocationOpen(false); setPmOpen(false); setTeamOpen(false); }} options={dummyAsset} onSelect={setAssetOpt} />
-        <InlineDropdown label="Location" value={locationOpt} open={locationOpen} setOpen={(o) => { setLocationOpen(o); setAssetOpen(false); setPmOpen(false); setTeamOpen(false); }} options={dummyLocation} onSelect={setLocationOpt} />
-        <InlineDropdown label="PM" value={pmOpt} open={pmOpen} setOpen={(o) => { setPmOpen(o); setAssetOpen(false); setLocationOpen(false); setTeamOpen(false); }} options={dummyPm} onSelect={setPmOpt} />
-        <InlineDropdown label="Team" value={teamOpt} open={teamOpen} setOpen={(o) => { setTeamOpen(o); setAssetOpen(false); setLocationOpen(false); setPmOpen(false); }} options={dummyTeam} onSelect={setTeamOpt} />
-      </View>
-    </View>
-  );
+
 
   const renderSection = () => {
     switch (activeSection) {
@@ -347,7 +310,7 @@ const styles = StyleSheet.create({
   customDateContainer: { marginTop: 16, padding: 16, borderRadius: 8, borderWidth: 1, borderColor: '#dde6f9', backgroundColor: '#eef3fd' },
   dateInputRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 12 },
   dateLabel: { fontSize: 14, width: 50, marginRight: 12 },
-  dateInput: { flex: 1, paddingHorizontal: 12, paddingVertical: 10, borderRadius: 6, borderWidth: 1 },
+  dateInput: { flex: 1, paddingHorizontal: 4, paddingVertical: 10, borderRadius: 6, borderWidth: 1 },
   footer: { flexDirection: 'row', paddingHorizontal: 20, paddingVertical: 16, borderTopWidth: 1, gap: 12 },
   resetButton: { flex: 1, paddingVertical: 14, borderRadius: 8, borderWidth: 1, alignItems: 'center' },
   resetButtonText: { fontSize: 14, fontWeight: '500' },

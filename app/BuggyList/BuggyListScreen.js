@@ -87,7 +87,7 @@ const BuggyListPage = ({ uuid, wo, as, restricted, restrictedTime, id, type, seq
   const loadAssetDescription = async () => {
     try {
       const response = await workOrderService.getWoInfo(uuid);
-      setAssetDescription(response?.data?.wo.Description || 'No description available.');
+      setAssetDescription(response?.data[0]?.wo.Description || 'No description available.');
     } catch (error) {
       console.error(error.message || 'Error fetching asset description.');
     }

@@ -20,13 +20,25 @@ export const Interceptor = {
 
 const mapAllWorkorders = (Status = "OPEN", flag, from, to) => {
   const now = new Date();
+
+  // Normalize from/to dates to midnight for accurate date comparison
+  const fromDate = from ? new Date(from + "T00:00:00") : null;
+  const toDate = to ? new Date(to + "T23:59:59") : null;
+
   return Object.values(ch_workorders)
     .filter(wo => {
-      const dueDate = new Date(wo["Due Date"]);
+      const dueStr = wo["Due Date"];
+      if (!dueStr) return false;
 
-      // Determine if due date is within range or before now
-      const withinRange = from && to
-        ? dueDate >= new Date(from) && dueDate <= new Date(to)
+      // Convert "2025-08-16 16:24:16" or "2025-08-16" safely to Date
+      const dueDate = new Date(dueStr.replace(" ", "T"));
+
+      // If invalid date, skip
+      if (isNaN(dueDate.getTime())) return false;
+
+      // Compare only dates (ignore time if not needed)
+      const withinRange = fromDate && toDate
+        ? dueDate >= fromDate && dueDate <= toDate && dueDate <= now
         : dueDate <= now;
 
       if (!withinRange) return false;
