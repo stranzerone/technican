@@ -23,6 +23,8 @@ import { clearQueue,deleteFile, getQueueLength } from "../../offline/fileSystem/
 import { clearWorkOrders } from "../../utils/Slices/WorkOrderSlice";
 import { persistor } from "../../utils/Store/Store";
 import { useFocusEffect } from "@react-navigation/native";
+import { getOfflineData, syncOfflineQueue } from "../../offline/fileSystem/offlineSync";
+import moment from "moment";
 
 const MoreScreen = ({ navigation }) => {
   const [animatedItems, setAnimatedItems] = useState({});
@@ -42,11 +44,7 @@ const MoreScreen = ({ navigation }) => {
   });
 
   // Get theme and other global states from context
-  const {
-    nightMode,
-    setNightMode,
-    isOffline
-  } = usePermissions();
+  const {nightMode,setNightMode,isOffline,queueLength,setQueueLength,syncQueues, setSyncQueues,setSyncTime,setFetchingOffline,setLastFetchedTime} = usePermissions();
 
   const isDarkMode = nightMode;
   const dispatch = useDispatch()
@@ -104,6 +102,37 @@ const MoreScreen = ({ navigation }) => {
     setModalVisible(true);
   };
 
+  const refreshOfflineData = async () => {
+    try {
+      if(!isOffline){
+        return
+      }
+      // Set global loading state to true before starting
+      // setFetchingOffline(true);
+
+      // Call the offline data fetch function
+      if(queueLength){
+      await syncOfflineQueue(queueLength,setQueueLength,syncQueues, setSyncQueues,setSyncTime)
+      }
+    const res =  await getOfflineData(setFetchingOffline,setLastFetchedTime);
+    console.log(res,'this is offline data')
+       const currentTime = moment().format("HH:mm");
+       await AsyncStorage.setItem("lastFetched", currentTime);
+      // Note: setFetchingOffline(false) should be called inside getOfflineData
+      // when the operation completes, but we'll add a safety net here
+      
+    } catch (error) {
+      console.error(error, 'error in refreshOfflineData');
+      // Ensure we reset the loading state even if there's an error
+      // setFetchingOffline(false);
+    }
+  };
+   const fetchFirstOfflineData = async () => {
+      const currentOfflineStatus = await AsyncStorage.getItem('getOfflineData');
+          console.log('get offline data',currentOfflineStatus)
+      await refreshOfflineData()
+      // await AsyncStorage.setItem('getOfflineData', "true");
+    }
   // Function to show logout confirmation
   const showLogoutConfirmation = () => {
       if(!isOffline){
@@ -269,6 +298,20 @@ const menuSections = [
           onPress: () => handleBeepSound(),
           showToggle: true,
           toggleValue: beepSoundActive,
+        },
+      ],
+    },
+    {
+      id: "offline",
+      title: "Offline",
+      items: [
+        {
+          id: "syncOfflineData",
+          title: "Sync Offline Data",
+          subtitle: "get  data for offline use",
+          icon: "download-cloud",
+          onPress: fetchFirstOfflineData,
+          showArrow: false,
         },
       ],
     },

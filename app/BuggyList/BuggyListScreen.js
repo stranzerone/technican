@@ -23,7 +23,7 @@ import { workOrderService } from '../../services/apis/workorderApis';
 import { usePermissions } from '../GlobalVariables/PermissionsContext';
 import DynamicPopup from '../DynamivPopUps/DynapicPopUpScreen';
 
-const BuggyListPage = ({ uuid, wo,as, restricted, restrictedTime, id, type, sequence, handleBuggyChange }) => {
+const BuggyListPage = ({ uuid, wo, as, restricted, restrictedTime, id, type, sequence, handleBuggyChange,wo_type }) => {
   const [data, setData] = useState([]);
   const [assetDescription, setAssetDescription] = useState('');
   const [loading, setLoading] = useState(false);
@@ -35,12 +35,12 @@ const BuggyListPage = ({ uuid, wo,as, restricted, restrictedTime, id, type, sequ
   const [shouldRenderComments, setShouldRenderComments] = useState(false);
   const navigation = useNavigation();
   const { height } = Dimensions.get('screen');
-  const { nightMode,syncStatus } = usePermissions();
-const [popUpConfig,setPopupConfig]  = useState({visible:false})
+  const { nightMode, syncStatus } = usePermissions();
+  const [popUpConfig, setPopupConfig] = useState({ visible: false })
   useEffect(() => {
     setLoading(true);
     loadBuggyList();
-   loadAssetDescription();
+    loadAssetDescription();
   }, [uuid]);
 
   useEffect(() => {
@@ -59,24 +59,23 @@ const [popUpConfig,setPopupConfig]  = useState({visible:false})
 
   const loadBuggyList = async () => {
     try {
-      let result =  await workOrderService.getInstructionsForWo({
+      let result = await workOrderService.getInstructionsForWo({
         asset_uuid: wo.asset_uuid,
         ref_uuid: uuid,
-        ref_type: 'WO',
       });
-     if(result.isEmpty){
-    //   setPopupConfig({
-    //   visible:true,
-    //   type: 'hint',
-    //   message: "Sorry, it seems you are offline to perform this operation",
-    //   onOk: () =>setPopupConfig({visible:false}),
-    //   onclose : () =>setPopupConfig({visible:false}),
-    //   showCancel: false
-    // });
-     }else{
-      setData(result?.data || []);
+      if (result.isEmpty) {
+        //   setPopupConfig({
+        //   visible:true,
+        //   type: 'hint',
+        //   message: "Sorry, it seems you are offline to perform this operation",
+        //   onOk: () =>setPopupConfig({visible:false}),
+        //   onclose : () =>setPopupConfig({visible:false}),
+        //   showCancel: false
+        // });
+      } else {
+        setData(result?.data || []);
 
-     }
+      }
 
     } catch (error) {
       console.error(error.message || 'Something went wrong');
@@ -88,7 +87,7 @@ const [popUpConfig,setPopupConfig]  = useState({visible:false})
   const loadAssetDescription = async () => {
     try {
       const response = await workOrderService.getWoInfo(uuid);
-      setAssetDescription(response?.data[0]?.wo.Description || 'No description available.');
+      setAssetDescription(response?.data?.wo.Description || 'No description available.');
     } catch (error) {
       console.error(error.message || 'Error fetching asset description.');
     }
@@ -98,11 +97,11 @@ const [popUpConfig,setPopupConfig]  = useState({visible:false})
     await loadBuggyList();
   };
 
-  useEffect(()=>{
-   if(!syncStatus){
-    loadBuggyList()
-   }
-  },[syncStatus])
+  useEffect(() => {
+    if (!syncStatus) {
+      loadBuggyList()
+    }
+  }, [syncStatus])
   const toggleExpand = () => {
     handleBuggyChange(false);
     Animated.timing(animation, {
@@ -125,13 +124,13 @@ const [popUpConfig,setPopupConfig]  = useState({visible:false})
       return result;
     }, {});
 
-if (loading) return (
-  <View 
-    className={`flex items-center justify-center flex-1 ${nightMode ? "bg-black" : "bg-white"}`}
-  >
-    <Loader />
-  </View>
-);
+  if (loading) return (
+    <View
+      className={`flex items-center justify-center flex-1 ${nightMode ? "bg-black" : "bg-white"}`}
+    >
+      <Loader />
+    </View>
+  );
 
 
   return (
@@ -146,18 +145,18 @@ if (loading) return (
 
           {data.length ? (
             Object.entries(groupBy(data, 'group')).map(([groupName, items], groupIndex) => (
-<View
-  key={groupIndex}
-  style={{
-    marginBottom: 20,
-    paddingBottom: 0,
-backgroundColor: groupIndex % 2 === 1 
-  ? (nightMode ? '#1C1C2E' : '#87CEFA26') 
-  : 'transparent',
-    borderRadius: 10,
-    paddingTop: 1,
-  }}
->
+              <View
+                key={groupIndex}
+                style={{
+                  marginBottom: 20,
+                  paddingBottom: 0,
+                  backgroundColor: groupIndex % 2 === 1
+                    ? (nightMode ? '#1C1C2E' : '#87CEFA26')
+                    : 'transparent',
+                  borderRadius: 10,
+                  paddingTop: 1,
+                }}
+              >
                 <View
                   style={[
                     styles.groupHeader,
@@ -215,8 +214,8 @@ backgroundColor: groupIndex % 2 === 1
           style={[
             styles.progressBarContainer,
             {
-              left:canComplete ?0: 40,
-              right:0,
+              left: canComplete ? 0 : 40,
+              right: 0,
               bottom: isKeyboardOpen ? 0 : 0,
             },
           ]}
@@ -226,6 +225,7 @@ backgroundColor: groupIndex % 2 === 1
             type={type}
             uuid={uuid}
             data={data}
+            wo_type={wo_type}
             wo={wo}
             canComplete={setCancomplete}
             sequence={sequence}
@@ -235,7 +235,7 @@ backgroundColor: groupIndex % 2 === 1
       )}
 
 
-  </View>
+    </View>
   );
 };
 
@@ -247,8 +247,8 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   scrollViewContainer: {
-    paddingBottom:60,
-        paddingBottom:300,
+    paddingBottom: 60,
+    paddingBottom: 300,
 
   },
   groupHeader: {

@@ -47,16 +47,16 @@ const OfflineSyncCard = ({
       }
     };
 
-    const fetchFirstOfflineData = async () => {
-      const currentOfflineStatus = await AsyncStorage.getItem('getOfflineData');
-      if (currentOfflineStatus === "false") {
-      await refreshOfflineData()
-      await AsyncStorage.setItem('getOfflineData', "true");
-      }
-    }
+    // const fetchFirstOfflineData = async () => {
+    //   const currentOfflineStatus = await AsyncStorage.getItem('getOfflineData');
+    //   if (currentOfflineStatus === "false") {
+    //   await refreshOfflineData()
+    //   await AsyncStorage.setItem('getOfflineData', "true");
+    //   }
+    // }
 
     fetchUser();
-    fetchFirstOfflineData()
+    // fetchFirstOfflineData()
   }, []);
 
 useEffect(() => {
@@ -111,44 +111,7 @@ useEffect(() => {
         </View>
   
         {/* Action Button */}
-   { offline ?
-        <View className="bg-red-500  rounded px-2">
-          <Text style={{fontSize:11}} className=' font-bold text-white'>Offline</Text>
-        </View>
-        :
-   <Pressable
-          onPress={isOfflineEnabled ? refreshOfflineData : handleEnableOffline}
-          disabled={fetchingOffline || offline}
-          style={({ pressed }) => ({
-            opacity: pressed || fetchingOffline ? 0.7 : 1,
-            backgroundColor: "rgba(255, 255, 255, 0.2)",
-            padding: 6,
-            borderRadius: 20,
-          })}
-        >
-          <Animated.View
-            style={{
-              transform: [
-                {
-                  rotate:
-                    refreshing || fetchingOffline ? rotateInterpolate : "0deg",
-                },
-              ],
-            }}
-          >
-            <Feather
-              name={
-                !isOfflineEnabled
-                  ? "wifi-off"
-                  : refreshing || fetchingOffline
-                  ? "loader"
-                  : "refresh-cw"
-              }
-              size={16}
-              color="#FFFFFF"
-            />
-          </Animated.View>
-        </Pressable>}
+
      
       </View>
 
@@ -295,10 +258,12 @@ useEffect(() => {
           {/* Status Indicator */}
           <View style={{ alignItems: "center" }}>
             {!fetchingOffline && queueLenghtFile === 0 ? (
-             <Animated.View style={{ transform: [{ scale: fetchingOffline ? tickAnimation : 1 }] }}>
-  <Feather name={!count ? "cloud-off" : "check-circle"} size={24} color="white" />
-</Animated.View>
-
+  offline ?
+        <View className="bg-red-500  rounded px-2">
+          <Text style={{fontSize:11}} className=' font-bold text-white'>Offline</Text>
+        </View>
+        :
+null
             ) : (
               <Animated.View
                 style={{
@@ -324,11 +289,7 @@ useEffect(() => {
                 marginTop: 2,
               }}
             >
-              {!count ? "Refresh": fetchingOffline
-                ? "Fetching"
-                : queueLenghtFile === 0
-                ? "Ready"
-                : "Pending"}
+              
             </Text>
           </View>
         </View>

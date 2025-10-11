@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import Icon from 'react-native-vector-icons/FontAwesome';
 import FilterOptions from './WorkOrderFilter';
+import CustomStyleFilter from './CustomFIlter';
 import WorkOrderCard from './WorkOrderCards';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import Loader from '../LoadingScreen/AnimatedLoader';
@@ -67,17 +68,17 @@ const AnimatedWorkOrderCard = ({ workOrder, previousScreen, uuid, isRemoving, on
         opacity: opacityAnim,
       }}
     >
-      <WorkOrderCard 
-        workOrder={workOrder} 
-        previousScreen={previousScreen} 
-        uuid={uuid} 
+      <WorkOrderCard
+        workOrder={workOrder}
+        previousScreen={previousScreen}
+        uuid={uuid}
       />
     </Animated.View>
   );
 };
 
 // New Item Indicator Component
-const NewItemIndicator = ({ isVisible,uuid }) => {
+const NewItemIndicator = ({ isVisible, uuid }) => {
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const scaleAnim = useRef(new Animated.Value(0.8)).current;
 
@@ -111,32 +112,44 @@ const NewItemIndicator = ({ isVisible,uuid }) => {
   if (!isVisible) return null;
 
   return (
-<Animated.View
-  style={[
-    styles.newItemIndicator,
-    {
-      opacity: fadeAnim,
-      transform: [{ scale: scaleAnim }],
-    },
-  ]}
->
-  <Icon name="plus-circle" size={16} color="#4CAF50" />
-  <Text style={styles.newItemText}>
-    {uuid ? "Refreshing List" : "Updated List"}
-  </Text>
-</Animated.View>
+    <Animated.View
+      style={[
+        styles.newItemIndicator,
+        {
+          opacity: fadeAnim,
+          transform: [{ scale: scaleAnim }],
+        },
+      ]}
+    >
+      <Icon name="plus-circle" size={16} color="#4CAF50" />
+      <Text style={styles.newItemText}>
+        {uuid ? "Refreshing List" : "Updated List"}
+      </Text>
+    </Animated.View>
 
   );
 };
 
 const WorkOrderPage = ({ route }) => {
   const qrValue = route?.params?.qrValue || null;
-  const type = route?.params?.ScreenType || "OW";
   const wotype = route?.params?.wotype || null;
   const screenType = route?.params?.params?.screenType || "OW";
 
   const [filterVisible, setFilterVisible] = useState(false);
-  const [selectedFilter, setSelectedFilter] = useState('OPEN');
+  const [selectedCustomFilter, setSelectedCustomFilter] = useState({
+    "filter": "OPEN",
+    "flag": "No Delay",
+    "date": "Today",
+    "from": "2025-09-30",
+    "to": "2025-10-01",
+    "workorderQuery": "",
+    "workorderFilters": {
+      "asset": "Any",
+      "location": "Any",
+      "pm": "Any",
+      "team": "Any"
+    }
+  });
   const [loading, setLoading] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [inputNumber, setInputNumber] = useState('');
@@ -147,17 +160,18 @@ const WorkOrderPage = ({ route }) => {
   const [isInitialLoad, setIsInitialLoad] = useState(true);
   const [removingItems, setRemovingItems] = useState(new Set());
   const [showNewItemIndicator, setShowNewItemIndicator] = useState(false);
-const prevQrValueRef = useRef(null);
-const [selectedFlag, setSelectedFlag] = useState("No Delay");
-const [dropdownVisible, setDropdownVisible] = useState(false);
+  const prevQrValueRef = useRef(null);
+  const [selectedFlag, setSelectedFlag] = useState("No Delay");
+  const [dropdownVisible, setDropdownVisible] = useState(false);
+  const [CustomFilterVisible, setCustomFilterVisible] = useState(false);
   const navigation = useNavigation();
   const dispatch = useDispatch();
   const users = useSelector((state) => state.users.data);
   const teams = useSelector((state) => state.teams.data);
-  const redWo = useSelector((state)=>state.workOrders.data.data)
-   const [workOrders, setWorkOrders] = useState( [] ); 
-   const [popupModel, setPopUpModel] = useState({});
-  const { ppmAsstPermissions, ppmWorkorder, nightMode,isOffline } = usePermissions();
+  const redWo = useSelector((state) => state.workOrders.data.data)
+  const [workOrders, setWorkOrders] = useState([]);
+  const [popupModel, setPopUpModel] = useState({});
+  const { ppmAsstPermissions, ppmWorkorder, nightMode, isOffline } = usePermissions();
   const colors = getColors(nightMode);
   useEffect(() => {
     if (!users?.length || !teams?.length) {
@@ -173,23 +187,23 @@ const [dropdownVisible, setDropdownVisible] = useState(false);
   const compareWorkOrders = (oldOrders, newOrders) => {
     const oldIds = new Set(oldOrders.map(getWorkOrderId));
     const newIds = new Set(newOrders.map(getWorkOrderId));
-    
+
     const removedIds = [...oldIds].filter(id => !newIds.has(id));
     const addedOrders = newOrders.filter(order => !oldIds.has(getWorkOrderId(order)));
-    
+
     return { removedIds, addedOrders };
   };
 
   const fetchData = async (page = 0, isLoadMore = false) => {
     if (isLoadMore) {
       setLoadingMore(true);
-    }else  {
-setLoading(true);
-// await new Promise(resolve => setTimeout(resolve, 2000)); // wait 2 seconds
-if(selectedFilter == "OPEN" && !qrValue){
-// setLoading(false);
-}
-}
+    } else {
+      setLoading(true);
+      // await new Promise(resolve => setTimeout(resolve, 2000)); // wait 2 seconds
+      if (selectedCustomFilter.filter == "OPEN" && !qrValue) {
+        // setLoading(false);
+      }
+    }
 
 
     try {
@@ -199,10 +213,9 @@ if(selectedFilter == "OPEN" && !qrValue){
           case "OW":
             if (wotype === "AS") {
               setShowNewItemIndicator(true)
-              const bd = await workOrderService.getAssetWorkOrder(qrValue, selectedFilter, true, page,selectedFlag);
-              const wo = await workOrderService.getAssetWorkOrder(qrValue, selectedFilter, false, page,selectedFlag);
-              const merged = [...wo.data, ...bd.data];
-              
+              const wo = await workOrderService.getAssetWorkOrder(qrValue, selectedCustomFilter.filter, page, selectedCustomFilter.flag, selectedCustomFilter.from, selectedCustomFilter.to);
+              const merged = [...wo.data];
+
               if (isLoadMore) {
                 setWorkOrders(prev => [...prev, ...merged]);
               } else {
@@ -211,10 +224,9 @@ if(selectedFilter == "OPEN" && !qrValue){
               setHasMoreData(merged?.length > 9);
             } else {
               setShowNewItemIndicator(true)
-              const bd = await workOrderService.getLocationWorkOrder(qrValue, selectedFilter, true, page,selectedFlag);
-              const wo = await workOrderService.getLocationWorkOrder(qrValue, selectedFilter, false, page,selectedFlag);
-              const merged = [...wo.data, ...bd.data];
-              
+              const wo = await workOrderService.getLocationWorkOrder(qrValue, selectedCustomFilter.filter, page, selectedCustomFilter.flag, selectedCustomFilter.from, selectedCustomFilter.to);
+              const merged = [...wo.data];
+
               if (isLoadMore) {
                 setWorkOrders(prev => [...prev, ...merged]);
               } else {
@@ -246,13 +258,13 @@ if(selectedFilter == "OPEN" && !qrValue){
 
           //   }
           // }
-          response = await workOrderService.getAllWorkOrders(selectedFilter,selectedFlag, page);
+          response = await workOrderService.getAllWorkOrders(selectedCustomFilter.filter, selectedCustomFilter.flag, page,selectedCustomFilter.from,selectedCustomFilter.to);
           if (isLoadMore) {
             setWorkOrders(prev => [...prev, ...(response.data || [])]);
           } else {
             handleDataUpdate(response.data || []);
           }
-          
+
           setHasMoreData(response.data?.length === 20);
         }
       }
@@ -310,39 +322,33 @@ if(selectedFilter == "OPEN" && !qrValue){
       //   }
       // }
       fetchData(0, false);
-    }, [qrValue, wotype, selectedFlag, selectedFilter])
+    }, [qrValue, wotype, selectedFlag, selectedCustomFilter])
   );
-useEffect(() => {
-  if (prevQrValueRef.current !== qrValue) {
-    prevQrValueRef.current = qrValue;
-    setLoading(true); // Show loader
-    setWorkOrders([]); // Clear old data
-    setPageNo(0);
-    setHasMoreData(true);
-    setIsInitialLoad(true);
-    fetchData(0, false);
-  }
-}, [qrValue]);
+  useEffect(() => {
+    if (prevQrValueRef.current !== qrValue) {
+      prevQrValueRef.current = qrValue;
+      setLoading(true); // Show loader
+      setWorkOrders([]); // Clear old data
+      setPageNo(0);
+      setHasMoreData(true);
+      setIsInitialLoad(true);
+      fetchData(0, false);
+    }
+  }, [qrValue]);
 
 
   const permissionToAdd =
     ppmWorkorder.some((p) => p.includes('C')) &&
     (ppmAsstPermissions?.some((p) => p.includes('R')) || qrValue);
 
-  const applyFilter = (filter) => {
-    setSelectedFilter(filter);
-    setFilterVisible(false);
+
+  const applyCustomFilter = (data) => {
+    setSelectedCustomFilter(data);
+    setCustomFilterVisible(false);
     setPageNo(0);
     setHasMoreData(true);
     setIsInitialLoad(true); // Reset initial load state for new filter
   };
-
-  const filteredWorkOrders =
-    screenType !== "UW" && inputNumber
-      ? workOrders?.filter((order) =>
-          order.wo['Sequence No'].includes(inputNumber)
-        )
-      : workOrders;
 
   const onRefresh = () => {
     setRefreshing(true);
@@ -351,12 +357,6 @@ useEffect(() => {
     fetchData(0, false);
   };
 
-  const toggleFlag = () => {
-    setFlag((prev) => !prev);
-    setPageNo(0);
-    setHasMoreData(true);
-    setIsInitialLoad(true);
-  };
 
   const handleLoadMore = () => {
     if (!loadingMore && hasMoreData && workOrders?.length > 0) {
@@ -368,7 +368,7 @@ useEffect(() => {
 
   const renderFooter = () => {
     if (!loadingMore) return null;
-    
+
     return (
       <View style={styles.footerLoader}>
         <ActivityIndicator size="small" color={colors.icon} />
@@ -380,7 +380,7 @@ useEffect(() => {
   const renderWorkOrderItem = ({ item, index }) => {
     const itemId = getWorkOrderId(item);
     const isRemoving = removingItems.has(itemId);
-    
+
     return (
       <AnimatedWorkOrderCard
         workOrder={item}
@@ -396,55 +396,56 @@ useEffect(() => {
   // position for dropdown - adjust to your layout or measure dynamically
   const dropdownPosition = { top: 120, left: 10, width: 140 };
 
-  
-const handleAddClick =() =>{
-  if(!isOffline){
-    setPopUpModel({
-      visible: true,
-      type: "error",
-      message: "You are currently offline. Please connect to the internet to add a new work order.",
-    })
-  }else
-  navigation.navigate('AddWo', {
-    qr: "no",
-    type: null,
-    screenType,
-    uuid: qrValue,
-  });
-}
+
+  const handleAddClick = () => {
+    if (!isOffline) {
+      setPopUpModel({
+        visible: true,
+        type: "error",
+        message: "You are currently offline. Please connect to the internet to add a new work order.",
+      })
+    } else
+      navigation.navigate('AddWo', {
+        qr: "no",
+        type: null,
+        screenType,
+        uuid: qrValue,
+      });
+  }
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <View className="flex flex-row items-center justify-between p-3 mt-1 rounded-md shadow-md"
         style={{ backgroundColor: colors.header }}>
         {/* Left: Flag & Filter */}
         <View className="flex flex-row items-center space-x-3">
-         <TouchableOpacity
+          {/* <TouchableOpacity
             style={[styles.button, { backgroundColor: colors.button, borderColor: 'gray' }]}
             onPress={() => setDropdownVisible(true)}
       >
             <Icon name="flag" size={17} color={flag ? 'red' : colors.icon} />
-      </TouchableOpacity>
+      </TouchableOpacity> */}
 
           <TouchableOpacity
-            onPress={() => setFilterVisible(true)}
+            onPress={() => setCustomFilterVisible(true)}
             style={[styles.button, { backgroundColor: colors.filterBg }]}
           >
             <Icon name="filter" size={17} color={colors.icon} />
             <Text style={{ color: colors.icon, marginLeft: 5 }}>Filter</Text>
           </TouchableOpacity>
-          
+
         </View>
-        
+
 
         {/* Center: Status */}
-<View style={{ alignItems: "center" }}>
-  <Text style={{ color: colors.whiteText, fontWeight: "600", fontSize: 18 }}>
-    {selectedFilter}
-  </Text>
-  <Text style={{ color: colors.whiteText, fontSize: 12, opacity: 0.5,textAlign:"center" }}>
-    {`   `}({selectedFlag})   {/* <- replace with your variable */}
-  </Text>
-</View>
+        <View style={{ alignItems: "center" }}>
+          <Text style={{ color: colors.whiteText, fontWeight: "600", fontSize: 18 }}>
+            {selectedCustomFilter.filter}
+          </Text>
+          <Text style={{ color: colors.whiteText, fontSize: 12, opacity: 0.5, textAlign: "center" }}>
+            {`   `}({selectedCustomFilter.flag})
+          </Text>
+          
+        </View>
 
         {/* Right: Add Button */}
         {ppmWorkorder.some((p) => p.includes('C')) && (
@@ -466,11 +467,11 @@ const handleAddClick =() =>{
           </TouchableOpacity>
         )}
       </View>
-     <CustomDropdown
+      <CustomDropdown
         nightMode={nightMode}
         visible={dropdownVisible}
         selectedValue={selectedFlag}
-        onSelect={(val) => {setSelectedFlag(val); setIsInitialLoad(true); }}
+        onSelect={(val) => { setSelectedFlag(val); setIsInitialLoad(true); }}
         onClose={() => setDropdownVisible(false)}
         dropdownPos={dropdownPosition}
       />
@@ -502,32 +503,26 @@ const handleAddClick =() =>{
         />
       )}
 
-      {/* Filter Modal */}
-      {filterVisible && (
-        <Modal
-          animationType="slide"
-          transparent={true}
-          visible={filterVisible}
-          onRequestClose={() => setFilterVisible(false)}
-        >
-          <FilterOptions
-            filters={['OPEN', 'STARTED', 'COMPLETED', 'HOLD', 'CANCELLED', 'REOPEN']}
-            selectedFilter={selectedFilter}
-            applyFilter={applyFilter}
-            closeFilter={() => setFilterVisible(false)}
-          />
-        </Modal>
-      )}
+      {/* Custom Style Filter */}
+      <CustomStyleFilter
+        visible={CustomFilterVisible}
+        onClose={() => setCustomFilterVisible(false)}
+        selectedFilter={selectedCustomFilter.filter}
+        selectedFlag={selectedCustomFilter.flag}
+        selectedDate={selectedCustomFilter.date}
+        onApplyFilter={applyCustomFilter}
+        nightMode={nightMode}
+      />
 
       {
-     popupModel.visible &&
-       <DynamicPopup
-        visible={popupModel.visible}
-        type={popupModel.type}
-        message={popupModel.message}
-        onOk={() =>setPopUpModel({visible:false})}
-        onClose={() => setPopUpModel({visible:false})}
-      />
+        popupModel.visible &&
+        <DynamicPopup
+          visible={popupModel.visible}
+          type={popupModel.type}
+          message={popupModel.message}
+          onOk={() => setPopUpModel({ visible: false })}
+          onClose={() => setPopUpModel({ visible: false })}
+        />
       }
     </View>
   );

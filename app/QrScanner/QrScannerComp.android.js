@@ -105,7 +105,7 @@ const [hasPermission, setHasPermission] = useState(false);
       const societyId = parsedUserInfo.data.societyId;
       switch (true) {
         // QR from Factech App
-        case data.includes("app.factech" || "test.isocietymanager.com"):
+ case data.includes("app.factech") || data.includes("test.isocietymanager.com"):
           const lastSegment = data.split("/").pop(); // "290=LC=89a0fe33-b08a-4d71-8062-5a282bdacf8b"
 
           // Split using '='
