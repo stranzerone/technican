@@ -1,6 +1,6 @@
 import { ApiCommon } from "./ApiCommon";
 import { Common } from "./Common";
-import {API_URL} from "@env"
+import {API_URL2} from "@env"
 import { Util } from "./Util";
 
 const LoginSrv = {
@@ -22,11 +22,13 @@ const LoginSrv = {
         window.location.reload(true);
     },
     login:(obj) =>{
-        let ismUrl = API_URL + 'login';
+        let ismUrl = API_URL2 + '/login';
+        console.log(ismUrl,'this is login api')
         return ApiCommon.postReq(ismUrl, obj);
     },
     generateOtp: (obj) => {
         let ismUrl = process.env.REACT_APP_ISM_API_URL + 'generateotp';
+        console.log(ismUrl,'thi is ismuri')
         return ApiCommon.postReq(ismUrl, obj);
     },
     resendOtp: (obj) => {

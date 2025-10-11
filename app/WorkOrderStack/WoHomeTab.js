@@ -161,41 +161,6 @@ const TechnicianDashboard = () => {
 
 
 
-  useFocusEffect(
-    useCallback(() => {
-      const checkTimeDifference = async () => {
-        try {
-          const storedTime = await AsyncStorage.getItem("lastFetched");
-
-          const now = moment();
-
-          if (storedTime) {
-            const lastFetched = moment(storedTime, "YYYY-MM-DD HH:mm");
-            const diff = now.diff(lastFetched, "minutes");
-
-
-            if (diff > 50) {
-              await refreshOfflineData();
-              const currentTime = now.format("YYYY-MM-DD HH:mm");
-              await AsyncStorage.setItem("lastFetched", currentTime);
-            } else {
-              console.log("Less than 50 mins, skipping refresh.");
-            }
-          } else {
-            // No previous record, fetch now
-            await refreshOfflineData();
-            const currentTime = now.format("YYYY-MM-DD HH:mm");
-            await AsyncStorage.setItem("lastFetched", currentTime);
-          }
-        } catch (err) {
-          console.log("Error checking time difference:", err);
-        }
-      };
-
-      checkTimeDifference();
-    }, [])
-  );
-
 
 
 

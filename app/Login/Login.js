@@ -1,6 +1,5 @@
 import React, { useLayoutEffect, useState } from 'react';
 import { SafeAreaView, View, TextInput, Image, Text, TouchableOpacity, StyleSheet, Platform } from 'react-native';
-import { loginApi } from '../../service/UserLoginApis/LoginApi';
 import { useNavigation, CommonActions } from '@react-navigation/native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import technicianImage from '../../assets/SvgImages/Technician.png';
@@ -10,7 +9,7 @@ import { APP_VERSION } from '@env';
 import { useDispatch } from 'react-redux';
 import { fetchAllTeams } from '../../utils/Slices/TeamSlice';
 import { Linking } from 'react-native';
-import { RegisterAppOneSignal } from '../../service/OneSignalNotifications/RegisterOnesignal'
+import { RegisterAppOneSignal } from '../../services/oneSignal/RegisterOneSIgnal';
 import { workOrderService } from '../../services/apis/workorderApis';
 import { LoginSrv } from '../../services/LoginSrv';
 

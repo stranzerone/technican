@@ -9,7 +9,6 @@ import ForgotPasswordScreen from './app/Login/ForgotPassword/ForgotPasswordScree
 import MyTabs from './app/BottomTabs/BottomTabsNav';
 import OtpLogin from './app/Login/OtpLogin/OtpLoginScreen';
 import OtpEnterPage from './app/Login/OtpLogin/OtpEnterPage';
-import FilteredWorkOrderPage from './app/WorkOrders/ScannedWorkOrderScreen';
 import BuggyListTopTabs from './app/BuggyListTopTabs/BuggyListTopTabsQr';
 import UpdateAppScreen from './app/TabNavigatorsWo/VersionHandler';
 import CameraScreen from './app/GlobalVariables/CameraScreen';
@@ -183,7 +182,6 @@ const colorScheme = Appearance.getColorScheme(); // 'light' or 'dark'
           <Stack.Screen name="CameraScreen" component={CameraScreen} options={{ title: 'Camera' }} />
 
           <Stack.Screen name="AddWoQr" component={RequestServiceTabs} options={{ headerShown: false }} />
-          <Stack.Screen name="ScannedWoTag" component={FilteredWorkOrderPage} options={{ headerShown: false }} />
           <Stack.Screen name="ScannedWoBuggyList" component={BuggyListTopTabs} options={{ headerShown: false }} />
         </Stack.Navigator>
       </NavigationContainer>

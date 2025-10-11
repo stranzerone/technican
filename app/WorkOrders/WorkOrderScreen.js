@@ -23,6 +23,7 @@ import { workOrderService } from "../../services/apis/workorderApis";
 import { fetchWorkOrders, removeWorkOrder } from '../../utils/Slices/WorkOrderSlice';
 import DynamicPopup from '../DynamivPopUps/DynapicPopUpScreen';
 import CustomDropdown from './delayDrop';
+import moment from 'moment';
 // Colors based on nightMode
 const getColors = (nightMode) => ({
   header: nightMode ? '#2D3748' : '#074B7C',
@@ -139,16 +140,10 @@ const WorkOrderPage = ({ route }) => {
   const [selectedCustomFilter, setSelectedCustomFilter] = useState({
     "filter": "OPEN",
     "flag": "No Delay",
-    "date": "Today",
-    "from": "2025-09-30",
-    "to": "2025-10-01",
-    "workorderQuery": "",
-    "workorderFilters": {
-      "asset": "Any",
-      "location": "Any",
-      "pm": "Any",
-      "team": "Any"
-    }
+    "date": "today",
+    "from": moment().format('YYYY-MM-DD'),
+    "to": moment().format('YYYY-MM-DD'),
+    
   });
   const [loading, setLoading] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -442,7 +437,7 @@ const WorkOrderPage = ({ route }) => {
             {selectedCustomFilter.filter}
           </Text>
           <Text style={{ color: colors.whiteText, fontSize: 12, opacity: 0.5, textAlign: "center" }}>
-            {`   `}({selectedCustomFilter.flag})
+            {`   `}({selectedCustomFilter.flag})--{selectedCustomFilter.date}
           </Text>
           
         </View>

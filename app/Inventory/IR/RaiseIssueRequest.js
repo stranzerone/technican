@@ -14,7 +14,6 @@ import {
   FlatList,
 } from "react-native";
 import Icon from "react-native-vector-icons/FontAwesome";
-import { CreateIssueRequestApi } from "../../../service/Inventory/CreateIssueRequestApi";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import DynamicPopup from "../../DynamivPopUps/DynapicPopUpScreen";
 import { useNavigation } from "@react-navigation/native";
