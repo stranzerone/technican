@@ -111,8 +111,7 @@ import MoreScreen from '../MoreOptions/MoreScreen';
 import { clearWorkOrders, fetchWorkOrders } from '../../utils/Slices/WorkOrderSlice';
 import WhatsNewPage from '../MoreOptions/WhatsNewScreen';
 import RaiseIssue from '../MoreOptions/RaiseIssue';
-import { LoginSrv } from '../../services/LoginSrv';
-import { clearQueue, deleteFile } from '../../offline/fileSystem/fileOperations';
+import AttendanceScreen from '../Attandance/AttandanceMainScreen';
 
 const MoreStack = () => (
   <Stack.Navigator screenOptions={{ headerShown: false }}>
@@ -252,7 +251,9 @@ const MainNavigation = () => {
     setComplaintPermissions,
     setInstructionPermissions,
     setPpmWorkorder,
-    setCloseComplaintPermission
+    setCloseComplaintPermission,
+    setSiteCordinates,
+    siteCoordinates
   } = usePermissions();
 
   const users = useSelector((state) => state.users.data);
@@ -384,8 +385,15 @@ const MainNavigation = () => {
         const societyString = await AsyncStorage.getItem('userInfo');
         if (societyString) {
           const societyData = JSON.parse(societyString);
-          const parsedImages = JSON.parse(societyData.data.society.data);
-          setSiteLogo(parsedImages.logo);
+          const parsedData = JSON.parse(societyData.data.society.data);
+          setSiteCordinates({
+            lat:parsedData.lat,
+            lng:parsedData.lng,
+            rad:parsedData.geoRad,
+            geoWo:parsedData.enableGeoFencingWorkOrder,
+            geoAttd:parsedData.enableGeoFencingAttendance
+          })
+          setSiteLogo(parsedData.logo);
         }
         await workOrderService.getSiteInfo();
         // await workOrderService.getStatuesUuid();

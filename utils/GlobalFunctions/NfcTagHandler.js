@@ -14,7 +14,6 @@ const {beepSoundActive}  = usePermissions()
 
       try {
          await playBeep(beepSoundActive)
-         console.log(beepSoundActive,'is it active')
         if (!tag?.id) return;
 
         const tagId = tag.id.toLowerCase();

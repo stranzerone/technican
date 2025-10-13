@@ -21,6 +21,8 @@ export const PermissionsProvider = ({ children }) => {
   const [isOffline,setIsoffline]  = useState(false)
   const [syncQueues, setSyncQueues] = useState(false); // 🆕 Queue status state
   const [lastFetchedTime,setLastFetchedTime] = useState(null); // 🆕 Last fetched time state
+  const [myCoordinates,setMyCordinates] = useState({})
+  const[siteCoordinates,setSiteCordinates] = useState({})
   // 🆕 Queue status state
 
 
@@ -43,6 +45,10 @@ export const PermissionsProvider = ({ children }) => {
         isOffline,
         syncQueues,
         lastFetchedTime,
+        myCoordinates,
+        siteCoordinates,
+        setSiteCordinates,
+        setMyCordinates,
         setLastFetchedTime,
         setIsoffline,
         setSyncQueues,

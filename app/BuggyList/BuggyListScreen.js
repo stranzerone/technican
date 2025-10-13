@@ -23,7 +23,7 @@ import { workOrderService } from '../../services/apis/workorderApis';
 import { usePermissions } from '../GlobalVariables/PermissionsContext';
 import DynamicPopup from '../DynamivPopUps/DynapicPopUpScreen';
 
-const BuggyListPage = ({ uuid, wo, as, restricted, restrictedTime, id, type, sequence, handleBuggyChange,wo_type }) => {
+const BuggyListPage = ({ uuid, wo, as, restricted, restrictedTime, id, type, sequence, handleBuggyChange,wo_type,locationVerified }) => {
   const [data, setData] = useState([]);
   const [assetDescription, setAssetDescription] = useState('');
   const [loading, setLoading] = useState(false);
@@ -141,7 +141,7 @@ const BuggyListPage = ({ uuid, wo, as, restricted, restrictedTime, id, type, seq
           contentContainerStyle={styles.scrollViewContainer}
           keyboardShouldPersistTaps="handled"
         >
-          <InfoCard wo={wo} restricted={restricted} restrictedTime={restrictedTime} description={assetDescription} />
+          <InfoCard wo={wo} restricted={restricted} restrictedTime={restrictedTime} description={assetDescription} locationVerified={locationVerified} />
 
           {data.length ? (
             Object.entries(groupBy(data, 'group')).map(([groupName, items], groupIndex) => (

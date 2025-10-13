@@ -23,7 +23,7 @@ if (Platform.OS === "android" && UIManager.setLayoutAnimationEnabledExperimental
   UIManager.setLayoutAnimationEnabledExperimental(true);
 }
 
-const RestrictionCard = ({ wo, restricted, restrictedTime, description, onUpdate }) => {
+const RestrictionCard = ({ wo, restricted, restrictedTime, description, onUpdate,locationVerified }) => {
   const { nightMode,ppmWorkorder } = usePermissions();
   const [delayReason, setDelayReason] = useState(wo.delay_reason || "");
   const [showInput, setShowInput] = useState(false);
@@ -504,6 +504,37 @@ const RestrictionCard = ({ wo, restricted, restrictedTime, description, onUpdate
           gap: 8,
         }}
       >
+        {locationVerified && (
+  <TouchableOpacity
+    style={{
+      paddingHorizontal: 12,
+      height: 32,
+      borderRadius: 16,
+      backgroundColor: "#10B981",
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      shadowColor: "#10B981",
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: 0.3,
+      shadowRadius: 3,
+      elevation: 3,
+    }}
+  >
+    <FontAwesome name="check-circle" size={14} color="#ffffff" />
+    <Text 
+      style={{ 
+        color: "#fff", 
+        fontSize: 12, 
+        marginLeft: 6,
+        fontWeight: "600" 
+      }}
+    >
+      Location Verified
+    </Text>
+  </TouchableOpacity>
+)}
+
         <TouchableOpacity
           onPress={toggleExpanded}
           style={{
@@ -528,6 +559,7 @@ const RestrictionCard = ({ wo, restricted, restrictedTime, description, onUpdate
             <FontAwesome name="chevron-down" size={10} color="#ffffff" />
           </Animated.View>
         </TouchableOpacity>
+  
       </View>
 
       {/* Modal and popup remain */}
