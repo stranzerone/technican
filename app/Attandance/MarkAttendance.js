@@ -1,181 +1,58 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { View, StyleSheet, Text, TouchableOpacity, Animated, Image, Platform, PermissionsAndroid, Linking } from 'react-native';
+import React, { useState, useEffect } from 'react';
+import { View, StyleSheet, Text, TouchableOpacity, Animated, Image } from 'react-native';
 import { usePermissions } from '../GlobalVariables/PermissionsContext';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
 import { 
   faCamera, 
-  faMapMarkerAlt, 
   faCheckCircle, 
   faSpinner,
   faClock,
-  faCalendar,
-  faExclamationCircle,
-  faSync,
-  faCog
+  faCalendar
 } from '@fortawesome/free-solid-svg-icons';
-import { getCurrentLocation } from '../WorkOrders/geoLocation';
-import Geolocation from '@react-native-community/geolocation';
 import { useNavigation } from '@react-navigation/native';
+import LocationVerificationModal from '../Models/LocationVerification';
 
 const MarkAttendance = () => {
   const [currentTime, setCurrentTime] = useState(new Date());
   const [selfieUri, setSelfieUri] = useState(null);
-  const [isVerifying, setIsVerifying] = useState(true);
-  const [isInsideGeofence, setIsInsideGeofence] = useState(false);
   const [isMarking, setIsMarking] = useState(false);
-  const [isRefreshing, setIsRefreshing] = useState(false);
   const [marked, setMarked] = useState(false);
-  const [distance, setDistance] = useState(null);
-  const [locationServiceEnabled, setLocationServiceEnabled] = useState(false);
-  const [hasLocationPermission, setHasLocationPermission] = useState(false);
+  const [showVerificationModal, setShowVerificationModal] = useState(true);
+  const [isLocationVerified, setIsLocationVerified] = useState(false);
   
   const navigation = useNavigation();
-  const { myCoordinates, setMyCordinates, siteCoordinates, nightMode } = usePermissions();
+  const { siteCoordinates, nightMode } = usePermissions();
   
-  const scaleAnim = useRef(new Animated.Value(0)).current;
-  const rotateAnim = useRef(new Animated.Value(0)).current;
-  const refreshRotateAnim = useRef(new Animated.Value(0)).current;
-  const allowedGeoAttandance = siteCoordinates.geoAttd
-  const GEOFENCE_RADIUS = siteCoordinates?.rad || 200;
-  const SITE_LOCATION = {
-    latitude: siteCoordinates?.lat || null,
-    longitude: siteCoordinates?.lng || null,
-  };
+  const scaleAnim = React.useRef(new Animated.Value(0)).current;
+  const rotateAnim = React.useRef(new Animated.Value(0)).current;
+
+  const isGeoFencingRequired = siteCoordinates?.geoAttd === true;
 
   useEffect(() => {
     const timer = setInterval(() => setCurrentTime(new Date()), 1000);
     return () => clearInterval(timer);
   }, []);
 
-  useEffect(() => {
-    checkLocationAndVerify();
-  }, [myCoordinates]);
+  const handleLocationVerified = (verified) => {
+    setIsLocationVerified(verified);
+    setShowVerificationModal(false);
+  };
 
-  useEffect(() => {
-    if (isVerifying) {
-      Animated.loop(
-        Animated.timing(rotateAnim, {
-          toValue: 1,
-          duration: 1200,
-          useNativeDriver: true,
-        })
-      ).start();
-    }
-  }, [isVerifying]);
-
-  const checkAndroidLocationPermission = useCallback(async () => {
-    try {
-      return await PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION);
-    } catch (error) {
-      return false;
-    }
-  }, []);
-
-  const checkLocationServiceStatus = useCallback(() => {
-    return new Promise((resolve) => {
-      Geolocation.getCurrentPosition(
-        () => {
-          setLocationServiceEnabled(true);
-          resolve(true);
-        },
-        (error) => {
-          const isEnabled = error.code !== 2;
-          setLocationServiceEnabled(isEnabled);
-          resolve(isEnabled);
-        },
-        { enableHighAccuracy: false, timeout: 2000, maximumAge: 0 }
-      );
-    });
-  }, []);
+  const handleCloseModal = () => {
+    setShowVerificationModal(false);
+  };
 
   const handleCaptureImage = () => {
     navigation.navigate("CameraScreen", {
       onPictureTaken: async (uri) => {
         try {
           setSelfieUri(uri);
-          // Add your image processing logic here if needed
         } catch (error) {
           console.error("Image capture error:", error);
         }
       },
     });
   };
-
-  const checkLocationStatus = useCallback(async () => {
-    try {
-      let hasPermission = true;
-      if (Platform.OS === 'android') {
-        hasPermission = await checkAndroidLocationPermission();
-      }
-      setHasLocationPermission(hasPermission);
-      if (!hasPermission) {
-        setLocationServiceEnabled(false);
-        return false;
-      }
-      const serviceEnabled = await checkLocationServiceStatus();
-      return hasPermission && serviceEnabled;
-    } catch (error) {
-      return false;
-    }
-  }, [checkAndroidLocationPermission, checkLocationServiceStatus]);
-
-  const checkLocationAndVerify = async () => {
-    const isLocationAvailable = await checkLocationStatus();
-    
-    if (!isLocationAvailable) {
-      setIsVerifying(false);
-      setIsInsideGeofence(false);
-      return;
-    }
-
-    if (myCoordinates?.la && myCoordinates?.lg && SITE_LOCATION.latitude && SITE_LOCATION.longitude) {
-      const dist = getDistanceInMeters(
-        myCoordinates.la,
-        myCoordinates.lg,
-        SITE_LOCATION.latitude,
-        SITE_LOCATION.longitude
-      );
-      setDistance(dist);
-      const isInside = dist <= GEOFENCE_RADIUS;
-      setIsInsideGeofence(isInside);
-      setIsVerifying(false);
-    } else {
-      setTimeout(() => setIsVerifying(false), 1000);
-    }
-  };
-
-  const getDistanceInMeters = (lat1, lon1, lat2, lon2) => {
-    const R = 6371e3;
-    const toRad = (deg) => (deg * Math.PI) / 180;
-    const φ1 = toRad(lat1);
-    const φ2 = toRad(lat2);
-    const Δφ = toRad(lat2 - lat1);
-    const Δλ = toRad(lon2 - lon1);
-    const a = Math.sin(Δφ / 2) ** 2 + Math.cos(φ1) * Math.cos(φ2) * Math.sin(Δλ / 2) ** 2;
-    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-    return R * c;
-  };
-
-  const handleRefreshLocation = useCallback(async () => {
-    setIsRefreshing(true);
-    Animated.loop(
-      Animated.timing(refreshRotateAnim, {
-        toValue: 1,
-        duration: 1000,
-        useNativeDriver: true,
-      })
-    ).start();
-
-    await getCurrentLocation((data) => setMyCordinates(data));
-    
-    setTimeout(() => {
-      setIsRefreshing(false);
-      refreshRotateAnim.setValue(0);
-      setIsVerifying(true);
-    }, 1000);
-  }, [setMyCordinates, refreshRotateAnim]);
-
-  const openLocationSettings = () => Linking.openSettings();
 
   const handleMarkAttendance = async () => {
     if (!selfieUri) {
@@ -226,79 +103,7 @@ const MarkAttendance = () => {
     outputRange: ['0deg', '360deg'],
   });
 
-  const refreshSpin = refreshRotateAnim.interpolate({
-    inputRange: [0, 1],
-    outputRange: ['0deg', '360deg'],
-  });
-
   const styles = getStyles(nightMode);
-
-  if (isVerifying) {
-    return (
-      <View style={styles.container}>
-        <View style={styles.centerContent}>
-          <Animated.View style={{ transform: [{ rotate: spin }] }}>
-            <FontAwesomeIcon icon={faSpinner} size={60} color={nightMode ? '#5E9EFF' : '#5F259F'} />
-          </Animated.View>
-          <Text style={styles.verifyingText}>Verifying location...</Text>
-        </View>
-      </View>
-    );
-  }
-
-  if (!isInsideGeofence) {
-    const showLocationServiceWarning = !locationServiceEnabled || !hasLocationPermission;
-    
-    return (
-      <View style={styles.container}>
-        <View style={styles.centerContent}>
-          <View style={styles.errorIcon}>
-            <FontAwesomeIcon 
-              icon={showLocationServiceWarning ? faExclamationCircle : faMapMarkerAlt} 
-              size={60} 
-              color="#EF4444" 
-            />
-          </View>
-          <Text style={styles.errorTitle}>
-            {showLocationServiceWarning ? 'Location Required' : 'Outside Attendance Zone'}
-          </Text>
-          <Text style={styles.errorMessage}>
-            {showLocationServiceWarning
-              ? 'Enable location services to mark attendance'
-              : `You must be within ${GEOFENCE_RADIUS}m of your workplace to mark attendance`}
-          </Text>
-          {distance !== null && !showLocationServiceWarning && (
-            <View style={styles.distanceBox}>
-              <Text style={styles.distanceLabel}>Current Distance</Text>
-              <Text style={styles.distanceValue}>
-                {distance < 1000 ? `${Math.round(distance)} m` : `${(distance / 1000).toFixed(2)} km`}
-              </Text>
-            </View>
-          )}
-
-          <View style={styles.buttonRow}>
-            <TouchableOpacity 
-              style={[styles.button, styles.refreshBtn]} 
-              onPress={handleRefreshLocation}
-              disabled={isRefreshing}
-            >
-              <Animated.View style={{ transform: [{ rotate: isRefreshing ? refreshSpin : '0deg' }] }}>
-                <FontAwesomeIcon icon={faSync} size={16} color="#fff" />
-              </Animated.View>
-              <Text style={styles.buttonText}>Refresh</Text>
-            </TouchableOpacity>
-
-            {showLocationServiceWarning && (
-              <TouchableOpacity style={[styles.button, styles.settingsBtn]} onPress={openLocationSettings}>
-                <FontAwesomeIcon icon={faCog} size={16} color="#fff" />
-                <Text style={styles.buttonText}>Settings</Text>
-              </TouchableOpacity>
-            )}
-          </View>
-        </View>
-      </View>
-    );
-  }
 
   if (marked) {
     return (
@@ -318,6 +123,15 @@ const MarkAttendance = () => {
 
   return (
     <View style={styles.container}>
+      {/* Location Verification Modal */}
+      {isGeoFencingRequired && (
+        <LocationVerificationModal
+          visible={showVerificationModal}
+          onVerified={handleLocationVerified}
+          onClose={handleCloseModal}
+        />
+      )}
+
       <View style={styles.header}>
         <View style={styles.dateTimeBox}>
           <View style={styles.dateTimeRow}>
@@ -385,82 +199,6 @@ const getStyles = (nightMode) => StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     padding: 24,
-  },
-  verifyingText: {
-    fontSize: 16,
-    color: nightMode ? '#d0d0d0' : '#495057',
-    marginTop: 16,
-  },
-  errorIcon: {
-    width: 120,
-    height: 120,
-    borderRadius: 60,
-    backgroundColor: nightMode ? '#2d2d2d' : '#FEE2E2',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 24,
-  },
-  errorTitle: {
-    fontSize: 22,
-    fontWeight: '700',
-    color: nightMode ? '#fff' : '#1a1a1a',
-    marginBottom: 12,
-    textAlign: 'center',
-  },
-  errorMessage: {
-    fontSize: 15,
-    color: nightMode ? '#a0a0a0' : '#6c757d',
-    textAlign: 'center',
-    lineHeight: 22,
-    marginBottom: 24,
-  },
-  distanceBox: {
-    backgroundColor: nightMode ? '#2d2d2d' : '#f8f9fa',
-    padding: 20,
-    borderRadius: 12,
-    alignItems: 'center',
-    marginBottom: 24,
-  },
-  distanceLabel: {
-    fontSize: 12,
-    color: nightMode ? '#a0a0a0' : '#6c757d',
-    marginBottom: 8,
-  },
-  distanceValue: {
-    fontSize: 24,
-    fontWeight: '700',
-    color: '#EF4444',
-  },
-  buttonRow: {
-    flexDirection: 'row',
-    width: '100%',
-    gap: 12,
-  },
-  button: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 14,
-    paddingHorizontal: 20,
-    borderRadius: 12,
-    elevation: 2,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-  },
-  refreshBtn: {
-    backgroundColor: '#10B981',
-  },
-  settingsBtn: {
-    backgroundColor: nightMode ? '#5E9EFF' : '#5F259F',
-  },
-  buttonText: {
-    color: '#fff',
-    fontSize: 15,
-    fontWeight: '600',
-    marginLeft: 8,
   },
   header: {
     padding: 20,

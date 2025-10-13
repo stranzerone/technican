@@ -13,7 +13,7 @@ const ProgressPage = ({ data, wo,canComplete,id,sequence,restricted,wo_type}) =>
   const [modalVisible, setModalVisible] = useState(false);
   const [canMarkComplete, setCanMarkComplete] = useState(false); // New state to track the button visibility condition
   const [popUp,setPopUp] = useState(false)
-  const {nightMode,syncStatus}  = usePermissions()
+  const {nightMode,syncStatus,myCoordinates}  = usePermissions()
   const navigation = useNavigation();
 
 
@@ -69,7 +69,7 @@ if(mandatoryItems.length === manCount &&( wo.Status == "OPEN" || wo.Status == "R
     try {
       setLock(true)
       setCanMarkComplete(false)
-      const response =  await workOrderService.markAsCompleteWo({item:wo, remark:remark,type:"COMPLETED",wo_type});
+      const response =  await workOrderService.markAsCompleteWo({item:wo, remark:remark,type:"COMPLETED",wo_type,myCoordinates});
       setRemark(''); // Reset the remark input
       setModalVisible(false); // Close the modal
 

@@ -405,7 +405,7 @@ export const workOrderService = {
 
 
 
-  markAsCompleteWo: async ({ item, remark, type = "COMPLETED", wo_type }) => {
+  markAsCompleteWo: async ({ item, remark, type = "COMPLETED", wo_type,myCoordinates }) => {
     const url = workOrderService.appendParamsInUrl(`${API_URL}/v3/workorder`);
     const headers = await Util.getCommonAuth()
     let user = await Common.getLoggedInUser()
@@ -430,10 +430,14 @@ export const workOrderService = {
       u: user.data.id,
       r: remark,
     };
+    console.log(myCoordinates,'this are mine')
 
     // Push the new entry
     existingUh.push(newUhEntry);
-
+const geo_loc ={
+  lat:myCoordinates?.la ||null,
+  lng:myCoordinates?.lg || null
+}
     // Build payload
     const payload = {
       ...(type !== "COMPLETED" && { _uh: JSON.stringify(existingUh) }),
@@ -445,13 +449,16 @@ export const workOrderService = {
       updated_at: new Date().toISOString().replace("T", " ").split(".")[0],
       updated_by: user.data.id,
       uuid: item.uuid,
-      type: wo_type
+      type: wo_type,
+      geo_loc
     };
     if (type == "COMPLETED") {
       payload.instruction_remark = remark
     } else {
       payload.reasone = remark
     }
+console.log(payload,'this is pulod for close')
+   
     await updateWorkOrderInFile(item.uuid, type)
     const resp = await ApiCommon.putReq(url, payload, headers);
     console.log(resp,'this is res for complete')

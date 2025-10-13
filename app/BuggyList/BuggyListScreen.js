@@ -22,23 +22,44 @@ import InfoCard from './InstructionDetails';
 import { workOrderService } from '../../services/apis/workorderApis';
 import { usePermissions } from '../GlobalVariables/PermissionsContext';
 import DynamicPopup from '../DynamivPopUps/DynapicPopUpScreen';
+import LocationVerificationModal from '../Models/LocationVerification';
 
-const BuggyListPage = ({ uuid, wo, as, restricted, restrictedTime, id, type, sequence, handleBuggyChange,wo_type,locationVerified }) => {
+const BuggyListPage = ({ 
+  uuid, 
+  wo, 
+  as, 
+  restricted, 
+  restrictedTime, 
+  id, 
+  type, 
+  sequence, 
+  handleBuggyChange,
+  wo_type,
+  locationVerified 
+}) => {
   const [data, setData] = useState([]);
   const [assetDescription, setAssetDescription] = useState('');
   const [loading, setLoading] = useState(false);
+  const [dataLoaded, setDataLoaded] = useState(false);
   const [error, setError] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const animation = useState(new Animated.Value(0))[0];
   const [canComplete, setCancomplete] = useState(false);
   const [isKeyboardOpen, setIsKeyboardOpen] = useState(false);
   const [shouldRenderComments, setShouldRenderComments] = useState(false);
+  const [showVerificationModal, setShowVerificationModal] = useState(true);
+  const [isLocationVerified, setIsLocationVerified] = useState(false);
+  
   const navigation = useNavigation();
   const { height } = Dimensions.get('screen');
-  const { nightMode, syncStatus } = usePermissions();
-  const [popUpConfig, setPopupConfig] = useState({ visible: false })
+  const { nightMode, syncStatus, siteCoordinates } = usePermissions();
+  const [popUpConfig, setPopupConfig] = useState({ visible: false });
+
+  const isGeoFencingRequired = siteCoordinates?.geoWo === true;
+
+  // Start data loading immediately without blocking UI
   useEffect(() => {
-    setLoading(true);
+    // Start loading data in background
     loadBuggyList();
     loadAssetDescription();
   }, [uuid]);
@@ -59,26 +80,20 @@ const BuggyListPage = ({ uuid, wo, as, restricted, restrictedTime, id, type, seq
 
   const loadBuggyList = async () => {
     try {
+      setLoading(true);
       let result = await workOrderService.getInstructionsForWo({
         asset_uuid: wo.asset_uuid,
         ref_uuid: uuid,
       });
       if (result.isEmpty) {
-        //   setPopupConfig({
-        //   visible:true,
-        //   type: 'hint',
-        //   message: "Sorry, it seems you are offline to perform this operation",
-        //   onOk: () =>setPopupConfig({visible:false}),
-        //   onclose : () =>setPopupConfig({visible:false}),
-        //   showCancel: false
-        // });
+        // Handle empty result
       } else {
         setData(result?.data || []);
-
       }
-
+      setDataLoaded(true);
     } catch (error) {
       console.error(error.message || 'Something went wrong');
+      setDataLoaded(true);
     } finally {
       setLoading(false);
     }
@@ -99,9 +114,10 @@ const BuggyListPage = ({ uuid, wo, as, restricted, restrictedTime, id, type, seq
 
   useEffect(() => {
     if (!syncStatus) {
-      loadBuggyList()
+      loadBuggyList();
     }
-  }, [syncStatus])
+  }, [syncStatus]);
+
   const toggleExpand = () => {
     handleBuggyChange(false);
     Animated.timing(animation, {
@@ -124,65 +140,100 @@ const BuggyListPage = ({ uuid, wo, as, restricted, restrictedTime, id, type, seq
       return result;
     }, {});
 
-  if (loading) return (
-    <View
-      className={`flex items-center justify-center flex-1 ${nightMode ? "bg-black" : "bg-white"}`}
-    >
-      <Loader />
-    </View>
-  );
+  const handleLocationVerified = (verified) => {
+    setIsLocationVerified(verified);
+    setTimeout(() => {
+      // setShowVerificationModal(false);
+    }, 100);
+  };
 
+  const handleCloseModal = () => {
+    setShowVerificationModal(false);
+  };
+
+  // Show loader only if data is not loaded yet AND modal is closed
+  const shouldShowLoader = loading && !dataLoaded && !showVerificationModal;
+
+  if (shouldShowLoader) {
+    return (
+      <View
+        className={`flex items-center justify-center flex-1 ${nightMode ? "bg-black" : "bg-white"}`}
+      >
+        <Loader />
+      </View>
+    );
+  }
 
   return (
     <View style={[styles.pageWrapper, { backgroundColor: nightMode ? '#121212' : '#f0f4f7' }]}>
+      {/* Location Verification Modal - Shows immediately while data loads in background */}
+      {isGeoFencingRequired && (
+        <LocationVerificationModal
+          visible={showVerificationModal}
+          onVerified={handleLocationVerified}
+          onClose={handleCloseModal}
+        />
+      )}
+
       <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
         <ScrollView
           style={styles.container}
           contentContainerStyle={styles.scrollViewContainer}
           keyboardShouldPersistTaps="handled"
         >
-          <InfoCard wo={wo} restricted={restricted} restrictedTime={restrictedTime} description={assetDescription} locationVerified={locationVerified} />
-
-          {data.length ? (
-            Object.entries(groupBy(data, 'group')).map(([groupName, items], groupIndex) => (
-              <View
-                key={groupIndex}
-                style={{
-                  marginBottom: 20,
-                  paddingBottom: 0,
-                  backgroundColor: groupIndex % 2 === 1
-                    ? (nightMode ? '#1C1C2E' : '#87CEFA26')
-                    : 'transparent',
-                  borderRadius: 10,
-                  paddingTop: 1,
-                }}
-              >
-                <View
-                  style={[
-                    styles.groupHeader,
-                  ]}
-                >
-                  <FontAwesome5 name="folder-open" size={18} color={nightMode ? '#E5E5EA' : '#074B7C'} style={styles.groupIcon} />
-                  <Text style={[styles.groupTitle, { color: nightMode ? '#E5E5EA' : '#074B7C' }]}>{groupName}</Text>
-                </View>
-                {items.map((item, index) => (
-                  <CardRenderer
-                    key={item.id}
-                    restricted={restricted}
-                    item={item}
-                    as={as}
-                    onUpdateSuccess={handleRefreshData}
-                    index={index}
-                    WoUuId={uuid}
-                    wo={wo}
-                  />
-                ))}
-              </View>
-            ))
-          ) : (
-            <View style={styles.emptyContainer}>
-              <Text style={[styles.emptyText, { color: nightMode ? '#888' : 'red' }]}>No instructions available.</Text>
+          {/* Show loader inside content if data is still loading but modal is closed */}
+          {loading && !dataLoaded ? (
+            <View style={styles.inlineLoaderContainer}>
+              <Loader />
             </View>
+          ) : (
+            <>
+              <InfoCard 
+                wo={wo} 
+                restricted={restricted} 
+                restrictedTime={restrictedTime} 
+                description={assetDescription} 
+                locationVerified={isLocationVerified || locationVerified} 
+              />
+
+              {data.length ? (
+                Object.entries(groupBy(data, 'group')).map(([groupName, items], groupIndex) => (
+                  <View
+                    key={groupIndex}
+                    style={{
+                      marginBottom: 20,
+                      paddingBottom: 0,
+                      backgroundColor: groupIndex % 2 === 1
+                        ? (nightMode ? '#1C1C2E' : '#87CEFA26')
+                        : 'transparent',
+                      borderRadius: 10,
+                      paddingTop: 1,
+                    }}
+                  >
+                    <View style={[styles.groupHeader]}>
+                      <FontAwesome5 name="folder-open" size={18} color={nightMode ? '#E5E5EA' : '#074B7C'} style={styles.groupIcon} />
+                      <Text style={[styles.groupTitle, { color: nightMode ? '#E5E5EA' : '#074B7C' }]}>{groupName}</Text>
+                    </View>
+                    {items.map((item, index) => (
+                      <CardRenderer
+                        key={item.id}
+                        restricted={restricted}
+                        item={item}
+                        as={as}
+                        onUpdateSuccess={handleRefreshData}
+                        index={index}
+                        WoUuId={uuid}
+                        wo={wo}
+                      />
+                    ))}
+                  </View>
+                ))
+              ) : (
+                <View style={styles.emptyContainer}>
+                  <Text style={[styles.emptyText, { color: nightMode ? '#888' : 'red' }]}>No instructions available.</Text>
+                </View>
+              )}
+            </>
           )}
         </ScrollView>
       </TouchableWithoutFeedback>
@@ -209,7 +260,7 @@ const BuggyListPage = ({ uuid, wo, as, restricted, restrictedTime, id, type, seq
       </View>
 
       {/* Progress bar */}
-      {!expanded && (
+      {!expanded && dataLoaded && (
         <View
           style={[
             styles.progressBarContainer,
@@ -233,8 +284,6 @@ const BuggyListPage = ({ uuid, wo, as, restricted, restrictedTime, id, type, seq
           />
         </View>
       )}
-
-
     </View>
   );
 };
@@ -247,9 +296,14 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   scrollViewContainer: {
-    paddingBottom: 60,
     paddingBottom: 300,
-
+  },
+  inlineLoaderContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    minHeight: 200,
+    paddingTop: 50,
   },
   groupHeader: {
     flexDirection: 'row',
