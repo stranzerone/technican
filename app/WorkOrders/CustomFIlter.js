@@ -50,7 +50,6 @@ const AmazonStyleFilter = ({
     sidebarBg: nightMode ? '#2a2a2a' : '#f5f5f5',
     sidebarActive: nightMode ? '#3a3a3a' : '#e8e8e8',
   };
-  console.log(localDate,'this is local date')
 
   useEffect(() => {
     if (visible) {
@@ -98,7 +97,6 @@ const AmazonStyleFilter = ({
     setLocalFlag('No Delay');
     setLocalDate('Today');
   };
-  console.log(localDate,'thi si local')
 
   const InlineDropdown = ({ label, value, open, setOpen, options, onSelect }) => (
     <View style={{ marginTop: 12 }}>

@@ -41,12 +41,13 @@ const UserCard = ({ visible, onClose, users, onSelectUser }) => {
           <Text style={styles.title}>Select User</Text>
 
           {/* FlatList to display the list of users */}
-          <FlatList
-            data={users}
-            renderItem={renderUser}
-            keyExtractor={(item) => item.user_id}
-            showsVerticalScrollIndicator={false}
-          />
+     <FlatList
+  data={users}
+  renderItem={renderUser}
+  keyExtractor={(item, index) => index.toString()} // using index as key
+  showsVerticalScrollIndicator={false}
+/>
+
         </View>
       </View>
     </Modal>

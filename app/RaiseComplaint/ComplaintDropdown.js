@@ -42,7 +42,6 @@ const ComplaintDropdown = () => {
     const [firstLine, secondLine] = item.name.split(' (');
     const firstLetter = firstLine.trim().charAt(0).toUpperCase();
    const handleAddClick = (item)=>{
-    console.log(item,'this is item')
    if(item?.sub_catagory?.length == 0){
      navigation.navigate('complaintInput', { subCategory: 0, category:item })
 

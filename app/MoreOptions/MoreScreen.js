@@ -115,7 +115,6 @@ const MoreScreen = ({ navigation }) => {
       await syncOfflineQueue(queueLength,setQueueLength,syncQueues, setSyncQueues,setSyncTime)
       }
     const res =  await getOfflineData(setFetchingOffline,setLastFetchedTime);
-    console.log(res,'this is offline data')
        const currentTime = moment().format("HH:mm");
        await AsyncStorage.setItem("lastFetched", currentTime);
       // Note: setFetchingOffline(false) should be called inside getOfflineData
@@ -129,7 +128,6 @@ const MoreScreen = ({ navigation }) => {
   };
    const fetchFirstOfflineData = async () => {
       const currentOfflineStatus = await AsyncStorage.getItem('getOfflineData');
-          console.log('get offline data',currentOfflineStatus)
       await refreshOfflineData()
       // await AsyncStorage.setItem('getOfflineData', "true");
     }
@@ -284,6 +282,20 @@ const menuSections = [
           onPress: showComingSoonPopup,
           showArrow: true,
         },
+      ],
+    },
+        {
+      id: "More",
+      title: "More",
+      items: [
+        {
+          id: "Attandance",
+          title: "My Attandance",
+          subtitle: "mark your attandance",
+          icon: "calendar",
+          onPress: () => navigation.navigate('Attandance'),
+        },
+    
       ],
     },
     {

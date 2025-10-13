@@ -23,28 +23,26 @@ const LoginSrv = {
     },
     login:(obj) =>{
         let ismUrl = API_URL2 + '/login';
-        console.log(ismUrl,'this is login api')
         return ApiCommon.postReq(ismUrl, obj);
     },
     generateOtp: (obj) => {
-        let ismUrl = process.env.REACT_APP_ISM_API_URL + 'generateotp';
-        console.log(ismUrl,'thi is ismuri')
+        let ismUrl = process.env.API_URL2 + '/generateotp';
         return ApiCommon.postReq(ismUrl, obj);
     },
     resendOtp: (obj) => {
-        let ismUrl = process.env.REACT_APP_ISM_API_URL + 'resendotp';
+        let ismUrl = process.env.REACT_APP_ISM_API_URL + '/resendotp';
         return ApiCommon.postReq(ismUrl, obj);
     },
     validateOtp: (obj) => {
-        let ismUrl = process.env.REACT_APP_ISM_API_URL + 'validateotp';
+        let ismUrl = API_URL2 + '/validateotp';
         return ApiCommon.postReq(ismUrl, obj);
     },
     getMyAccounts: (token)=>{
-        let ismUrl = process.env.REACT_APP_ISM_API_URL + 'getmyaccounts?token='+token;
+        let ismUrl = API_URL2 + '/getmyaccounts?token='+token;
         return ApiCommon.getReq(ismUrl);
     },
     continueLogin: (token, obj) =>{
-        let ismUrl = process.env.REACT_APP_ISM_API_URL + 'logmein?token='+token;
+        let ismUrl = API_URL2 + '/logmein?token='+token;
         return ApiCommon.postReq(ismUrl, obj);
     },
     uploadFile: (file) => {

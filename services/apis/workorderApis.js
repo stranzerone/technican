@@ -184,7 +184,6 @@ export const workOrderService = {
       params.from = from,
         params.to = to
     }
-console.log(from,to)
     const url = workOrderService.appendParamsInUrl(`${API_URL}/v3/workorder/filter`, params);
     const headers = await Util.getCommonAuth()
     const response = await ApiCommon.getReq(url, headers, params);
@@ -317,7 +316,6 @@ console.log(from,to)
       params.to = to;
     }
 
-    console.log(params, "this are params for asset", flag)
     const url = workOrderService.appendParamsInUrl(`${API_URL}/v3/workorder/assigned/asset?`, params);
     const headers = await Util.getCommonAuth()
     const response = await ApiCommon.getReq(url, headers, params);
@@ -347,11 +345,9 @@ console.log(from,to)
       params.from = from,
         params.t0 = to
     }
-    console.log(params, "this are params for lcoation")
     const url = workOrderService.appendParamsInUrl(`${API_URL}/v3/workorder/assigned/location?`, params);
     const headers = await Util.getCommonAuth()
     const response = await ApiCommon.getReq(url, headers, params);
-    console.log(response, 'this is response for location work order')
     return response
   },
 
@@ -665,7 +661,6 @@ console.log(from,to)
           name: fileName,
         });
       } else {
-        console.log('Unsupported file type:', extension);
         return null;
       }
 
@@ -736,7 +731,6 @@ console.log(from,to)
         url += queryParams;
       }
     }
-    console.log(url, 'this is final url')
     return url;
   }
 };

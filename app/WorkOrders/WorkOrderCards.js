@@ -86,7 +86,7 @@ const as = workOrder?.as || {};
           as: as,
           wo_type:workOrder.object_type,
           previousScreen: previousScreen,
-          restricted: wo.flag_delay,
+          restricted: wo.wo_restriction,
           restrictedTime: restrictedTime
         });
       } else {

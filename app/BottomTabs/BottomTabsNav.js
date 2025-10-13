@@ -111,12 +111,14 @@ import MoreScreen from '../MoreOptions/MoreScreen';
 import { clearWorkOrders, fetchWorkOrders } from '../../utils/Slices/WorkOrderSlice';
 import WhatsNewPage from '../MoreOptions/WhatsNewScreen';
 import RaiseIssue from '../MoreOptions/RaiseIssue';
+import AttendanceScreen from '../Attandance/AttandanceMainScreen';
 
 const MoreStack = () => (
   <Stack.Navigator screenOptions={{ headerShown: false }}>
     <Stack.Screen name="MoreScreen" component={MoreScreen} />
     <Stack.Screen name="WhatsNew" component={WhatsNewPage} />
-        <Stack.Screen name="RaiseIssue" component={RaiseIssue} />
+    <Stack.Screen name="RaiseIssue" component={RaiseIssue} />
+    <Stack.Screen name="Attandance" component={AttendanceScreen} />
 
 
 
@@ -250,7 +252,9 @@ const MainNavigation = () => {
     setComplaintPermissions,
     setInstructionPermissions,
     setPpmWorkorder,
-    setCloseComplaintPermission
+    setCloseComplaintPermission,
+    setSiteCordinates,
+    siteCoordinates
   } = usePermissions();
 
   const users = useSelector((state) => state.users.data);
@@ -375,12 +379,19 @@ const MainNavigation = () => {
         const societyString = await AsyncStorage.getItem('userInfo');
         if (societyString) {
           const societyData = JSON.parse(societyString);
-          const parsedImages = JSON.parse(societyData.data.society.data);
-          setSiteLogo(parsedImages.logo);
+          const parsedData = JSON.parse(societyData.data.society.data);
+          setSiteCordinates({
+            lat:parsedData.lat,
+            lng:parsedData.lng,
+            rad:parsedData.geoRad,
+            geoWo:parsedData.enableGeoFencingWorkOrder,
+            geoAttd:parsedData.enableGeoFencingAttendance
+          })
+          setSiteLogo(parsedData.logo);
         }
         await workOrderService.getSiteInfo();
         await workOrderService.getStatuesUuid();
-    dispatch(clearWorkOrders())
+          dispatch(clearWorkOrders())
           dispatch(fetchWorkOrders())
         if (!users?.length || !teams?.length) {
           dispatch(fetchAllTeams());
