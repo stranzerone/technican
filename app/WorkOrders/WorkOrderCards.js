@@ -38,7 +38,7 @@ const as = workOrder?.as || {};
   const [restricted, setRestricted] = useState(false);
   const [restrictedTime, setRestrictedTime] = useState(0);
   const { ppmAsstPermissions, instructionPermissions, nightMode } = usePermissions();
-  const workOrderReadPermission = ppmAsstPermissions?.some((p) => p.includes("R"));
+  const workOrderReadPermission = !ppmAsstPermissions?.some((p) => p.includes("R"));
   useEffect(() => {
     const delTime = wo.wo_restriction_time;
     const dueDateStr = wo["Due Date"];
