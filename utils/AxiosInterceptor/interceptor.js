@@ -68,27 +68,37 @@ const mapAllWorkorders = (Status = "OPEN", flag, from, to) => {
       { route: '/addComplaint', method: "POST" }
     ];
 
-    const mapWorkorders = (ids = [], breakdown, Status = "OPEN", flag) => {
-      return ids
-        .map(id => {
-          const wo = ch_workorders[id];
-    
-          return wo && wo.Status === Status && wo.breakdown == breakdown
-            ? (
-              flag === undefined
-                // ✅ if flag not given → just return wo
-                ? { as: {}, st: {}, wo }
-                // ✅ if flag = true → only when wo.flag_delay is true
-                : (flag
-                  ? (wo.flag_delay ? { as: {}, st: {}, wo } : null)
-                  // ✅ if flag = false → only when wo.flag_delay is false/undefined
-                  : (!wo.flag_delay ? { as: {}, st: {}, wo } : null)
-                )
-            )
-            : null; // if no wo or status mismatch
-        })
-        .filter(Boolean); // remove nulls
-    };
+const mapWorkorders = (ids = [], breakdown, Status = "OPEN", flag, from, to) => {
+  const now = new Date();
+
+  return ids
+    .map(id => {
+      const wo = ch_workorders[id];
+      if (!wo) return null;
+
+      // Status and breakdown filter
+      if (wo.Status !== Status || wo.breakdown != breakdown) return null;
+
+      // Flag filter
+      if (flag !== undefined) {
+        if (flag && !wo.flag_delay) return null;
+        if (!flag && wo.flag_delay) return null;
+      }
+
+      // Date filter (due date within from-to range or before now if no range)
+      const dueDate = new Date(wo["Due Date"]);
+      const withinRange = from && to
+        ? dueDate >= new Date(from) && dueDate <= new Date(to)
+        : dueDate <= now;
+
+      if (!withinRange) return null;
+
+      // Return mapped object
+      return { as: {}, st: {}, wo };
+    })
+    .filter(Boolean); // remove nulls
+};
+
 
     // if (!isOffline) {
     if (!isOffline) {
