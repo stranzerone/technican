@@ -29,7 +29,7 @@ const mapAllWorkorders = (Status = "OPEN", flag, from, to) => {
     .filter(wo => {
       const dueStr = wo["Due Date"];
       if (!dueStr) return false;
-
+console.log( wo["Due Date"],'due')
       // Convert "2025-08-16 16:24:16" or "2025-08-16" safely to Date
       const dueDate = new Date(dueStr.replace(" ", "T"));
 
@@ -75,6 +75,7 @@ const mapWorkorders = (ids = [], breakdown, Status = "OPEN", flag, from, to) => 
     .map(id => {
       const wo = ch_workorders[id];
       if (!wo) return null;
+console.log( wo["Due Date"],'due',wo)
 
       // Status and breakdown filter
       if (wo.Status !== Status || wo.breakdown != breakdown) return null;
