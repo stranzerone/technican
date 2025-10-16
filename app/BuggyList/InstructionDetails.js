@@ -24,7 +24,7 @@ if (Platform.OS === "android" && UIManager.setLayoutAnimationEnabledExperimental
 }
 
 const RestrictionCard = ({ wo, restricted, restrictedTime, description, onUpdate,locationVerified }) => {
-  const { nightMode,ppmWorkorder } = usePermissions();
+  const { nightMode,ppmWorkorder,myCoordinates } = usePermissions();
   const [delayReason, setDelayReason] = useState(wo.delay_reason || "");
   const [showInput, setShowInput] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -182,6 +182,7 @@ const RestrictionCard = ({ wo, restricted, restrictedTime, description, onUpdate
   };
 
   return (
+    <View>
     <View
       style={{
         backgroundColor: bgColor,
@@ -504,36 +505,7 @@ const RestrictionCard = ({ wo, restricted, restrictedTime, description, onUpdate
           gap: 8,
         }}
       >
-        {locationVerified && (
-  <TouchableOpacity
-    style={{
-      paddingHorizontal: 12,
-      height: 32,
-      borderRadius: 16,
-      backgroundColor: "#10B981",
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "center",
-      shadowColor: "#10B981",
-      shadowOffset: { width: 0, height: 2 },
-      shadowOpacity: 0.3,
-      shadowRadius: 3,
-      elevation: 3,
-    }}
-  >
-    <FontAwesome name="check-circle" size={14} color="#ffffff" />
-    <Text 
-      style={{ 
-        color: "#fff", 
-        fontSize: 12, 
-        marginLeft: 6,
-        fontWeight: "600" 
-      }}
-    >
-      Location Verified
-    </Text>
-  </TouchableOpacity>
-)}
+
 
         <TouchableOpacity
           onPress={toggleExpanded}
@@ -577,6 +549,20 @@ const RestrictionCard = ({ wo, restricted, restrictedTime, description, onUpdate
 
       {popUp && <DynamicPopup message={"Successfully Marked As Cancelled"} type={"success"} />}
     </View>
+{locationVerified && <View className="bg-emerald-600 rounded-xl px-4 py-1 flex-row items-center border-b border-emerald-700">
+  <FontAwesome name="check-circle" size={14} color="#10b981" className="bg-white rounded-full" />
+  <Text className="text-white text-xs font-semibold ml-2 tracking-wide">VERIFIED</Text>
+  <Text className="text-white/70 text-xs mx-2">|</Text>
+  <Text className="text-white font-mono text-xs flex-1">
+    {myCoordinates?.la?.toFixed(6)},  {" "}{myCoordinates?.lg?.toFixed(6)}
+  </Text>
+</View>}
+
+
+
+
+    </View>
+    
   );
 };
 
