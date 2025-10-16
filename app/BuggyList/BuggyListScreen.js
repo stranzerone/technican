@@ -81,6 +81,7 @@ const BuggyListPage = ({
   const loadBuggyList = async () => {
     try {
       setLoading(true);
+      console.log("from inst api")
       let result = await workOrderService.getInstructionsForWo({
         asset_uuid: wo.asset_uuid,
         ref_uuid: uuid,
@@ -112,11 +113,11 @@ const BuggyListPage = ({
     await loadBuggyList();
   };
 
-  useEffect(() => {
-    if (!syncStatus) {
-      loadBuggyList();
-    }
-  }, [syncStatus]);
+  // useEffect(() => {
+  //   if (!syncStatus) {
+  //     loadBuggyList();
+  //   }
+  // }, [syncStatus]);
 
   const toggleExpand = () => {
     handleBuggyChange(false);

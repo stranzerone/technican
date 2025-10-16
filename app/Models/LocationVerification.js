@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { View, StyleSheet, Text, TouchableOpacity, Linking, Platform, Animated, Modal, PermissionsAndroid } from 'react-native';
+import { View, StyleSheet, Text, TouchableOpacity, Linking, Platform, Animated, Modal, PermissionsAndroid, BackHandler } from 'react-native';
 import { usePermissions } from '../GlobalVariables/PermissionsContext';
 import { FontAwesomeIcon } from '@fortawesome/react-native-fontawesome';
 import { 
@@ -21,16 +21,17 @@ const LocationVerificationModal = ({ visible, onVerified, onClose }) => {
   const [distance, setDistance] = useState(null);
   const [locationServiceEnabled, setLocationServiceEnabled] = useState(false);
   const [hasLocationPermission, setHasLocationPermission] = useState(false);
+  const [verificationTrigger, setVerificationTrigger] = useState(0);
   const navigation = useNavigation();
   
   const { myCoordinates, setMyCordinates, siteCoordinates, nightMode } = usePermissions();
-  console.log(myCoordinates,'this are mine coordinates')
+  
   const scaleAnim = useRef(new Animated.Value(0)).current;
   const rotateAnim = useRef(new Animated.Value(0)).current;
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const refreshRotateAnim = useRef(new Animated.Value(0)).current;
-  const verificationTimeoutRef = useRef(null);
-  const hasInitiallyFetched = useRef(false);
+  const hasInitialized = useRef(false);
+  const hadExistingCoordinates = useRef(false);
 
   const GEOFENCE_RADIUS = siteCoordinates?.rad || 200;
   const SITE_LOCATION = {
@@ -40,7 +41,7 @@ const LocationVerificationModal = ({ visible, onVerified, onClose }) => {
 
   const openLocationSettings = () => Linking.openSettings();
 
-  const getDistanceInMeters = (lat1, lon1, lat2, lon2) => {
+  const getDistanceInMeters = useCallback((lat1, lon1, lat2, lon2) => {
     const R = 6371e3;
     const toRad = (deg) => (deg * Math.PI) / 180;
     const φ1 = toRad(lat1);
@@ -50,7 +51,7 @@ const LocationVerificationModal = ({ visible, onVerified, onClose }) => {
     const a = Math.sin(Δφ / 2) ** 2 + Math.cos(φ1) * Math.cos(φ2) * Math.sin(Δλ / 2) ** 2;
     const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     return R * c;
-  };
+  }, []);
 
   const checkAndroidLocationPermission = useCallback(async () => {
     try {
@@ -77,89 +78,122 @@ const LocationVerificationModal = ({ visible, onVerified, onClose }) => {
     });
   }, []);
 
-const checkLocationStatus = useCallback(async () => {
-  try {
-    // If coordinates already exist, just check permission and assume service is enabled
-    if (myCoordinates?.la && myCoordinates?.lg) {
+  const checkLocationStatus = useCallback(async () => {
+    try {
+      if (myCoordinates?.la && myCoordinates?.lg) {
+        let hasPermission = true;
+        if (Platform.OS === 'android') {
+          hasPermission = await checkAndroidLocationPermission();
+        }
+        setHasLocationPermission(hasPermission);
+        setLocationServiceEnabled(true);
+        return hasPermission;
+      }
+      
       let hasPermission = true;
       if (Platform.OS === 'android') {
         hasPermission = await checkAndroidLocationPermission();
       }
       setHasLocationPermission(hasPermission);
-      setLocationServiceEnabled(true); // Assume enabled since we have coordinates
-      return hasPermission;
-    }
-    
-    // Only do full check if no coordinates exist
-    let hasPermission = true;
-    if (Platform.OS === 'android') {
-      hasPermission = await checkAndroidLocationPermission();
-    }
-    setHasLocationPermission(hasPermission);
-    if (!hasPermission) {
-      setLocationServiceEnabled(false);
+      if (!hasPermission) {
+        setLocationServiceEnabled(false);
+        return false;
+      }
+      const serviceEnabled = await checkLocationServiceStatus();
+      return hasPermission && serviceEnabled;
+    } catch (error) {
       return false;
     }
-    const serviceEnabled = await checkLocationServiceStatus();
-    return hasPermission && serviceEnabled;
-  } catch (error) {
-    return false;
-  }
-}, [checkAndroidLocationPermission, checkLocationServiceStatus, myCoordinates]);
-
-  const fetchLocation = useCallback(async () => {
-    const isLocationAvailable = await checkLocationStatus();
-    if (isLocationAvailable) {
-      await getCurrentLocation((data) => setMyCordinates(data));
-    } else {
-      setIsVerifying(false);
-    }
-  }, [checkLocationStatus, setMyCordinates]);
+  }, [myCoordinates?.la, myCoordinates?.lg, checkAndroidLocationPermission, checkLocationServiceStatus]);
 
   const handleRefreshLocation = useCallback(async () => {
     setIsRefreshing(true);
-    Animated.loop(
+    setIsVerifying(true);
+    hadExistingCoordinates.current = false;
+    
+    const loop = Animated.loop(
       Animated.timing(refreshRotateAnim, {
         toValue: 1,
         duration: 1000,
         useNativeDriver: true,
       })
-    ).start();
+    );
+    loop.start();
 
-    await fetchLocation();
+    const isLocationAvailable = await checkLocationStatus();
+    if (isLocationAvailable) {
+      await getCurrentLocation((data) => {
+        setMyCordinates(data);
+        setVerificationTrigger(prev => prev + 1);
+      });
+    }
     
     setTimeout(() => {
       setIsRefreshing(false);
+      loop.stop();
       refreshRotateAnim.setValue(0);
-      setIsVerifying(true);
-    }, 1000);
-  }, [fetchLocation, refreshRotateAnim]);
+    }, 1500);
+  }, [checkLocationStatus, setMyCordinates, refreshRotateAnim]);
+
+  const handleGoBack = useCallback(() => {
+    navigation.goBack();
+  }, [navigation]);
+
+  // Handle hardware back button
+  useEffect(() => {
+    if (!visible) return;
+
+    const backHandler = BackHandler.addEventListener('hardwareBackPress', () => {
+      handleGoBack();
+      return true;
+    });
+
+    return () => backHandler.remove();
+  }, [visible, handleGoBack]);
 
   // Initial check when modal opens
   useEffect(() => {
-    if (visible) {
+    if (visible && !hasInitialized.current) {
+      hasInitialized.current = true;
       setIsVerifying(true);
       
-      // Only fetch if coordinates don't exist
+      scaleAnim.setValue(0);
+      fadeAnim.setValue(0);
+      
+      hadExistingCoordinates.current = !!(myCoordinates?.la && myCoordinates?.lg);
+      
       if (!myCoordinates?.la || !myCoordinates?.lg) {
-        checkLocationStatus().then(() => fetchLocation());
-        hasInitiallyFetched.current = true;
+        checkLocationStatus().then((isAvailable) => {
+          if (isAvailable) {
+            getCurrentLocation((data) => {
+              setMyCordinates(data);
+              setVerificationTrigger(prev => prev + 1);
+            });
+          } else {
+            setIsVerifying(false);
+          }
+        });
       } else {
-        // Use existing coordinates, just verify status
         checkLocationStatus();
-        hasInitiallyFetched.current = true;
+        setVerificationTrigger(prev => prev + 1);
       }
     }
-  }, [visible]);
+    
+    if (!visible) {
+      hasInitialized.current = false;
+      hadExistingCoordinates.current = false;
+      setIsVerifying(true);
+      setIsInsideGeofence(false);
+      setDistance(null);
+      scaleAnim.setValue(0);
+      fadeAnim.setValue(0);
+    }
+  }, [visible, scaleAnim, fadeAnim]);
 
-// Verification logic using existing or fetched coordinates
-useEffect(() => {
-  if (!visible) return;
+  // Verification logic - triggered by verificationTrigger
+  useEffect(() => {
+    if (!visible || verificationTrigger === 0) return;
 
-  let isMounted = true;
-
-  const verifyLocation = async () => {
-    // Check if we already have coordinates
     if (myCoordinates?.la && myCoordinates?.lg && SITE_LOCATION.latitude && SITE_LOCATION.longitude) {
       const dist = getDistanceInMeters(
         myCoordinates.la,
@@ -168,53 +202,54 @@ useEffect(() => {
         SITE_LOCATION.longitude
       );
       
-      if (!isMounted) return;
-      
       setDistance(dist);
       const inside = dist <= GEOFENCE_RADIUS;
       setIsInsideGeofence(inside);
 
-      setTimeout(() => {
-        if (!isMounted) return;
+      const verificationDelay = hadExistingCoordinates.current ? 0 : 800;
+
+      const timeout = setTimeout(() => {
         setIsVerifying(false);
+        
         if (inside) {
-          onVerified(true);
-          onClose();
+          Animated.parallel([
+            Animated.spring(scaleAnim, {
+              toValue: 1,
+              tension: 50,
+              friction: 7,
+              useNativeDriver: true,
+            }),
+            Animated.timing(fadeAnim, {
+              toValue: 1,
+              duration: 300,
+              useNativeDriver: true,
+            }),
+          ]).start();
+
+          setTimeout(() => {
+            onVerified(true);
+            onClose();
+          }, 100);
         }
-      }, 800);
+      }, verificationDelay);
+
+      return () => clearTimeout(timeout);
     } else {
-      // Only fetch if coordinates don't exist
-      if (!hasInitiallyFetched.current) {
-        const isLocationAvailable = await checkLocationStatus();
-        if (isLocationAvailable && isMounted) {
-          await getCurrentLocation((data) => {
-            if (isMounted) {
-              setMyCordinates(data);
-            }
-          });
-        }
-        hasInitiallyFetched.current = true;
-      }
+      const timeout = setTimeout(() => {
+        setIsVerifying(false);
+      }, 100);
       
-      setTimeout(() => {
-        if (isMounted) setIsVerifying(false);
-      }, 800);
+      return () => clearTimeout(timeout);
     }
-  };
-
-  verifyLocation();
-
-  return () => {
-    isMounted = false;
-    if (verificationTimeoutRef.current) clearTimeout(verificationTimeoutRef.current);
-  };
-}, [visible, myCoordinates]); // Only depends on visible and myCoordinates
+  }, [verificationTrigger, visible, getDistanceInMeters, GEOFENCE_RADIUS, SITE_LOCATION.latitude, SITE_LOCATION.longitude, myCoordinates, onVerified, onClose, scaleAnim, fadeAnim]);
 
   useEffect(() => {
     if (isVerifying) {
-      Animated.loop(
+      const loop = Animated.loop(
         Animated.timing(rotateAnim, { toValue: 1, duration: 500, useNativeDriver: true })
-      ).start();
+      );
+      loop.start();
+      return () => loop.stop();
     } else {
       rotateAnim.setValue(0);
     }
@@ -312,7 +347,7 @@ useEffect(() => {
 
         <TouchableOpacity
           style={styles.closeButton}
-          onPress={() => navigation.goBack()}
+          onPress={handleGoBack}
         >
           <Text style={styles.closeButtonText}>Go Back</Text>
         </TouchableOpacity>
@@ -325,7 +360,7 @@ useEffect(() => {
       visible={visible}
       animationType="fade"
       transparent={true}
-      onRequestClose={onClose}
+      onRequestClose={handleGoBack}
     >
       <View style={styles.modalOverlay}>
         <View style={styles.modalContent}>
