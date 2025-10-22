@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   View,
   Text,
@@ -8,7 +8,7 @@ import {
   Switch,
   Alert,
   Image,
-  Appearance,
+  Appearance,Animated, Easing
 } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { usePermissions } from "../GlobalVariables/PermissionsContext";
@@ -28,7 +28,7 @@ import moment from "moment";
 
 const MoreScreen = ({ navigation }) => {
   const [animatedItems, setAnimatedItems] = useState({});
-  const {beepSoundActive, setBeepSoundActive,syncStatus} = usePermissions();
+  const {beepSoundActive, setBeepSoundActive,syncStatus,fetchingOffline} = usePermissions();
   const [user, setUser] = useState({});
   const [themeMode, setThemeMode] = useState(null); // Initialize as null to prevent premature rendering
   const [isThemeLoaded, setIsThemeLoaded] = useState(false); // Track loading state
@@ -90,6 +90,47 @@ const MoreScreen = ({ navigation }) => {
   };
 
   const theme = isDarkMode ? darkTheme : lightTheme;
+  
+
+const fallAnim = useRef(new Animated.Value(0)).current;
+
+useEffect(() => {
+  if (fetchingOffline) {
+    Animated.loop(
+      Animated.sequence([
+        Animated.timing(fallAnim, {
+          toValue: 1,
+          duration: 900,
+          easing: Easing.inOut(Easing.quad),
+          useNativeDriver: true,
+        }),
+        Animated.timing(fallAnim, {
+          toValue: 0,
+          duration: 0, // instantly reset to top
+          useNativeDriver: true,
+        }),
+      ])
+    ).start();
+  } else {
+    fallAnim.stopAnimation();
+    fallAnim.setValue(0);
+  }
+}, [fetchingOffline]);
+const translateY = fallAnim.interpolate({
+  inputRange: [0, 1],
+  outputRange: [0, 12], // moves down
+});
+
+const scale = fallAnim.interpolate({
+  inputRange: [0, 1],
+  outputRange: [1, 0.8], // slightly smaller as it falls
+});
+
+const opacity = fallAnim.interpolate({
+  inputRange: [0, 1],
+  outputRange: [1, 0.4], // fade out a bit while falling
+});
+
 
   // Function to show coming soon popup
   const showComingSoonPopup = () => {
@@ -311,7 +352,8 @@ const menuSections = [
           subtitle: "get  data for offline use",
           icon: "download-cloud",
           onPress: fetchFirstOfflineData,
-          showArrow: false,
+          syncData: true,
+
         },
       ],
     },
@@ -435,26 +477,53 @@ const menuSections = [
     >
       <View style={{ flexDirection: "row", alignItems: "center" }}>
         {/* Icon Container */}
-        <View style={{
-          width: 36,
-          height: 36,
-          borderRadius: 18,
-          backgroundColor: item.id === "themeMode" && isDarkMode ?
-            "rgba(255, 255, 255, 0.1)" :
-            `${theme.primaryColor}15`,
-          alignItems: "center",
-          justifyContent: "center",
-          marginRight: 12,
-        }}>
-          <Feather
-            name={item.icon}
-            size={18}
-            color={item.id === "themeMode" && isDarkMode ?
-              "#FFFFFF" :
-              theme.primaryColor
-            }
-          />
-        </View>
+<View
+  style={{
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor:
+      item.id === "themeMode" && isDarkMode
+        ? "rgba(255, 255, 255, 0.1)"
+        : `${theme.primaryColor}15`,
+    alignItems: "center",
+    justifyContent: "center",
+    marginRight: 12,
+    overflow: "hidden",
+  }}
+>
+  {item.syncData ? (
+    <Animated.View
+      style={{
+        transform: [
+          { perspective: 200 }, // adds subtle 3D depth
+          { translateY },
+          { scale },
+        ],
+        opacity,
+      }}
+    >
+      <Feather
+        name="download-cloud"
+        size={18}
+        color={theme.primaryColor}
+      />
+    </Animated.View>
+  ) : (
+    <Feather
+      name={item.icon}
+      size={18}
+      color={
+        item.id === "themeMode" && isDarkMode
+          ? "#FFFFFF"
+          : theme.primaryColor
+      }
+    />
+  )}
+</View>
+
+
+
 
         {/* Content */}
         <View style={{ flex: 1 }}>
@@ -538,6 +607,7 @@ const menuSections = [
             color={theme.textSecondary}
           />
         )}
+ 
       </View>
     </Pressable>
   );
