@@ -111,12 +111,13 @@ import MoreScreen from '../MoreOptions/MoreScreen';
 import { clearWorkOrders, fetchWorkOrders } from '../../utils/Slices/WorkOrderSlice';
 import WhatsNewPage from '../MoreOptions/WhatsNewScreen';
 import RaiseIssue from '../MoreOptions/RaiseIssue';
+import { LoginSrv } from '../../services/LoginSrv';
 
 const MoreStack = () => (
   <Stack.Navigator screenOptions={{ headerShown: false }}>
     <Stack.Screen name="MoreScreen" component={MoreScreen} />
     <Stack.Screen name="WhatsNew" component={WhatsNewPage} />
-        <Stack.Screen name="RaiseIssue" component={RaiseIssue} />
+    <Stack.Screen name="RaiseIssue" component={RaiseIssue} />
 
 
 
@@ -336,6 +337,12 @@ const MainNavigation = () => {
   useEffect(() => {
     const loadTheme = async () => {
       try {
+        const logRes =await  LoginSrv.getLatestLoggedInUser()
+        if(logRes.status === "success"){
+       await AsyncStorage.setItem('userInfo',JSON.stringify(logRes));
+        }else{
+          await handleLogout()
+        }
         const savedTheme = await AsyncStorage.getItem('userTheme');
         setIsDarkMode(savedTheme ? savedTheme === 'dark' : systemColorScheme === 'dark');
       } catch (error) {
@@ -379,13 +386,13 @@ const MainNavigation = () => {
           setSiteLogo(parsedImages.logo);
         }
         await workOrderService.getSiteInfo();
-        await workOrderService.getStatuesUuid();
-    dispatch(clearWorkOrders())
-          dispatch(fetchWorkOrders())
-        if (!users?.length || !teams?.length) {
-          dispatch(fetchAllTeams());
-          dispatch(fetchAllUsers());
-        }
+        // await workOrderService.getStatuesUuid();
+        //   dispatch(clearWorkOrders())
+        //   dispatch(fetchWorkOrders())
+        // if (!users?.length || !teams?.length) {
+        //   dispatch(fetchAllTeams());
+        //   dispatch(fetchAllUsers());
+        // }
       
 
       } catch (error) {
