@@ -23,15 +23,14 @@ if (Platform.OS === "android" && UIManager.setLayoutAnimationEnabledExperimental
   UIManager.setLayoutAnimationEnabledExperimental(true);
 }
 
-const RestrictionCard = ({ wo, restricted, restrictedTime, description, onUpdate,locationVerified }) => {
-  const { nightMode,ppmWorkorder,myCoordinates } = usePermissions();
+const RestrictionCard = ({ wo, restricted, restrictedTime, description, onUpdate,locationVerified,as }) => {
+  const { nightMode,ppmWorkorder,myCoordinates,ppmCategories } = usePermissions();
   const [delayReason, setDelayReason] = useState(wo.delay_reason || "");
   const [showInput, setShowInput] = useState(false);
   const [loading, setLoading] = useState(false);
   const [category, setCategory] = useState("");
   const [collapsed, setCollapsed] = useState(true);
   const rotateAnim = useRef(new Animated.Value(0)).current;
-
   // Bottom sheet / modal for update/cancel
   const [showUpdateSheet, setShowUpdateSheet] = useState(false);
   const [updateReason, setUpdateReason] = useState("");
@@ -47,8 +46,7 @@ const RestrictionCard = ({ wo, restricted, restrictedTime, description, onUpdate
   useEffect(() => {
     const getCategoryInfo = async () => {
       try {
-        const response = await workOrderService.getCategories();
-        const cat = response.data?.find((item) => item.uuid == wo.category_uuid);
+        const cat = ppmCategories.find((item) => item.uuid == wo.category_uuid);
         setCategory(cat?.Name);
       } catch (error) {
         console.error(error);

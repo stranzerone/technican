@@ -112,6 +112,8 @@ import { clearWorkOrders, fetchWorkOrders } from '../../utils/Slices/WorkOrderSl
 import WhatsNewPage from '../MoreOptions/WhatsNewScreen';
 import RaiseIssue from '../MoreOptions/RaiseIssue';
 import AttendanceScreen from '../Attandance/AttandanceMainScreen';
+import { getCurrentLocation } from '../WorkOrders/geoLocation';
+import { LoginSrv } from '../../services/LoginSrv';
 
 const MoreStack = () => (
   <Stack.Navigator screenOptions={{ headerShown: false }}>
@@ -254,7 +256,9 @@ const MainNavigation = () => {
     setPpmWorkorder,
     setCloseComplaintPermission,
     setSiteCordinates,
-    siteCoordinates
+    siteCoordinates,
+    setMyCordinates,
+    setPpmCategories
   } = usePermissions();
 
   const users = useSelector((state) => state.users.data);
@@ -340,8 +344,17 @@ const MainNavigation = () => {
   useEffect(() => {
     const loadTheme = async () => {
       try {
+        const logRes =await  LoginSrv.getLatestLoggedInUser()
+        if(logRes.status === "success"){
+       await AsyncStorage.setItem('userInfo',JSON.stringify(logRes));
+        }else{
+          await handleLogout()
+        }
+        console.log(logRes,'this is user info check')
         const savedTheme = await AsyncStorage.getItem('userTheme');
         setIsDarkMode(savedTheme ? savedTheme === 'dark' : systemColorScheme === 'dark');
+        const res = await workOrderService.getCategories()
+        setPpmCategories(res.data)
       } catch (error) {
         setIsDarkMode(systemColorScheme === 'dark');
       }
@@ -376,6 +389,7 @@ const MainNavigation = () => {
   useEffect(() => {
     const fetchLogoAndData = async () => {
       try {
+        getCurrentLocation(setMyCordinates)
         const societyString = await AsyncStorage.getItem('userInfo');
         if (societyString) {
           const societyData = JSON.parse(societyString);
@@ -390,13 +404,13 @@ const MainNavigation = () => {
           setSiteLogo(parsedData.logo);
         }
         await workOrderService.getSiteInfo();
-        await workOrderService.getStatuesUuid();
-          dispatch(clearWorkOrders())
-          dispatch(fetchWorkOrders())
-        if (!users?.length || !teams?.length) {
-          dispatch(fetchAllTeams());
-          dispatch(fetchAllUsers());
-        }
+        // await workOrderService.getStatuesUuid();
+        //   dispatch(clearWorkOrders())
+        //   dispatch(fetchWorkOrders())
+        // if (!users?.length || !teams?.length) {
+        //   dispatch(fetchAllTeams());
+        //   dispatch(fetchAllUsers());
+        // }
       
 
       } catch (error) {

@@ -21,7 +21,6 @@ import CardRenderer from '../BuggyNewCardComp/CardsMainScreen';
 import InfoCard from './InstructionDetails';
 import { workOrderService } from '../../services/apis/workorderApis';
 import { usePermissions } from '../GlobalVariables/PermissionsContext';
-import DynamicPopup from '../DynamivPopUps/DynapicPopUpScreen';
 import LocationVerificationModal from '../Models/LocationVerification';
 
 const BuggyListPage = ({ 
@@ -61,7 +60,6 @@ const BuggyListPage = ({
   useEffect(() => {
     // Start loading data in background
     loadBuggyList();
-    loadAssetDescription();
   }, [uuid]);
 
   useEffect(() => {
@@ -100,14 +98,6 @@ const BuggyListPage = ({
     }
   };
 
-  const loadAssetDescription = async () => {
-    try {
-      const response = await workOrderService.getWoInfo(uuid);
-      setAssetDescription(response?.data[0]?.wo.Description || 'No description available.');
-    } catch (error) {
-      console.error(error.message || 'Error fetching asset description.');
-    }
-  };
 
   const handleRefreshData = async () => {
     await loadBuggyList();
@@ -193,7 +183,7 @@ const BuggyListPage = ({
                 wo={wo} 
                 restricted={restricted} 
                 restrictedTime={restrictedTime} 
-                description={assetDescription} 
+                description={as.Description || null} 
                 locationVerified={isLocationVerified || locationVerified} 
               />
 

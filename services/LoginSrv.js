@@ -64,9 +64,16 @@ const LoginSrv = {
     // updateProfile :(data)=>{
     //     return ApiCommon.putReq(Util.signUrl(process.env.REACT_APP_ISM_API_URL +'updateUserProfile'),data);
     // },
-    // getLatestLoggedInUser :()=>{
-    //     return ApiCommon.getReq(Util.signUrl(process.env.REACT_APP_ISM_API_URL +'getUserProfileData'));
-    // },
+    getLatestLoggedInUser :async()=>{
+       let ismUrl = API_URL2 + '/getUserProfileData'
+    const user = await Common.getLoggedInUser()
+
+       const params = {
+      "user-id": user.data.id,
+      "api-token": user.data.api_token,
+    };
+        return ApiCommon.getReq(ismUrl,params);
+    },
     // logoutFromSrv :()=>{
     //     return ApiCommon.getReq(Util.signUrl(process.env.REACT_APP_ISM_API_URL +'logout'));
     // } 
