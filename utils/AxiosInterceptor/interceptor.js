@@ -29,7 +29,6 @@ const mapAllWorkorders = (Status = "OPEN", flag, from, to) => {
     .filter(wo => {
       const dueStr = wo["Due Date"];
       if (!dueStr) return false;
-console.log( wo["Due Date"],'due')
       // Convert "2025-08-16 16:24:16" or "2025-08-16" safely to Date
       const dueDate = new Date(dueStr.replace(" ", "T"));
 
@@ -70,35 +69,39 @@ console.log( wo["Due Date"],'due')
 
 const mapWorkorders = (ids = [], breakdown, Status = "OPEN", flag, from, to) => {
   const now = new Date();
-
+  const fromDate = from ? new Date(from + "T00:00:00") : null;
+  const toDate = to ? new Date(to + "T23:59:59") : null;
   return ids
     .map(id => {
       const wo = ch_workorders[id];
       if (!wo) return null;
-console.log( wo["Due Date"],'due',wo)
 
-      // Status and breakdown filter
-      if (wo.Status !== Status || wo.breakdown != breakdown) return null;
+      if (wo.Status?.toUpperCase() !== Status.toUpperCase()) return null;
 
-      // Flag filter
       if (flag !== undefined) {
-        if (flag && !wo.flag_delay) return null;
-        if (!flag && wo.flag_delay) return null;
+        const flagBool = flag === true || flag === "true";
+        if (flagBool && !wo.flag_delay) return null;
+        if (!flagBool && wo.flag_delay) return null;
       }
 
-      // Date filter (due date within from-to range or before now if no range)
-      const dueDate = new Date(wo["Due Date"]);
-      const withinRange = from && to
-        ? dueDate >= new Date(from) && dueDate <= new Date(to)
-        : dueDate <= now;
+      const dueStr = wo["Due Date"] || wo["due_date"];
+      if (!dueStr) return null;
+
+      const dueDate = new Date(dueStr.replace(/ /g, "T"));
+      if (isNaN(dueDate)) return null;
+
+      const withinRange =
+        (!fromDate || dueDate >= fromDate) &&
+        (!toDate || dueDate <= toDate) &&
+        dueDate <= now;
 
       if (!withinRange) return null;
 
-      // Return mapped object
       return { as: {}, st: {}, wo };
     })
-    .filter(Boolean); // remove nulls
+    .filter(Boolean);
 };
+
 
 
     // if (!isOffline) {
@@ -147,9 +150,11 @@ console.log( wo["Due Date"],'due',wo)
           const assetStatus = params?.Status
           const assetFlag = params?.flag_delay
           const AssetPage = params?.page_no?.toString()
+          const assetFrom = params?.from
+          const assetTo = params?.to
 
        
-          return { ...responseTemplate, data: mapWorkorders(assetIDs, assetBreakdown, assetStatus, assetFlag)};
+          return { ...responseTemplate, data: mapWorkorders(assetIDs, assetBreakdown, assetStatus, assetFlag,assetFrom,assetTo)};
 
         case url.includes('/v3/workorder/assigned/location'):
           const locationIDKey = params?.location_uuid?.toString(); // Ensure key is string
@@ -158,8 +163,10 @@ console.log( wo["Due Date"],'due',wo)
           const locationStatus = params?.Status
           const locationFlag = params?.flag_delay
           const LocationPage = params?.page_no?.toString()
+          const locationFrom = params?.from
+          const locationTo = params?.to
 
-          return { ...responseTemplate, data: mapWorkorders(locationIDs, locationBreakdown, locationStatus, locationFlag) };
+          return { ...responseTemplate, data: mapWorkorders(locationIDs, locationBreakdown, locationStatus, locationFlag, locationFrom, locationTo) };
 
         case url.includes('/v3/insts'):
           if (ch_workorders[params.ref_uuid]) {
