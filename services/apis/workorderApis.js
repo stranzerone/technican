@@ -434,10 +434,7 @@ export const workOrderService = {
 
     // Push the new entry
     existingUh.push(newUhEntry);
-const geo_loc ={
-  lat:myCoordinates?.la ||null,
-  lng:myCoordinates?.lg || null
-}
+
     // Build payload
     const payload = {
       ...(type !== "COMPLETED" && { _uh: JSON.stringify(existingUh) }),
@@ -450,14 +447,12 @@ const geo_loc ={
       updated_by: user.data.id,
       uuid: item.uuid,
       type: wo_type,
-      geo_loc
     };
     if (type == "COMPLETED") {
       payload.instruction_remark = remark
     } else {
       payload.reasone = remark
     }
-console.log(payload,'this is pulod for close')
    
     await updateWorkOrderInFile(item.uuid, type)
     const resp = await ApiCommon.putReq(url, payload, headers);

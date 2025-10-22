@@ -9,9 +9,9 @@ import { fetchAllPms } from '../../utils/Slices/PmsSlice';
  */
 export const fetchAllReduxData = async (dispatch) => {
   await Promise.all([
-    dispatch(fetchAllUsers()),
-    dispatch(fetchAllTeams()),
-    dispatch(fetchAssets()),
-    dispatch(fetchAllPms()),
+    // dispatch(fetchAllUsers()),
+    // dispatch(fetchAllTeams()),
+    // dispatch(fetchAssets()),
+    // dispatch(fetchAllPms()),
   ]);
 };

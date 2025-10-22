@@ -171,8 +171,8 @@ const WorkOrderPage = ({ route }) => {
   const colors = getColors(nightMode);
   useEffect(() => {
     if (!users?.length || !teams?.length) {
-      dispatch(fetchAllTeams());
-      dispatch(fetchAllUsers());
+      // dispatch(fetchAllTeams());
+      // dispatch(fetchAllUsers());
     }
   }, []);
 

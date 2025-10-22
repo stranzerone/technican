@@ -23,6 +23,7 @@ export const PermissionsProvider = ({ children }) => {
   const [lastFetchedTime,setLastFetchedTime] = useState(null); // 🆕 Last fetched time state
   const [myCoordinates,setMyCordinates] = useState({})
   const[siteCoordinates,setSiteCordinates] = useState({})
+  const [ppmCategories,setPpmCategories]  = useState({})
   // 🆕 Queue status state
 
 
@@ -47,6 +48,8 @@ export const PermissionsProvider = ({ children }) => {
         lastFetchedTime,
         myCoordinates,
         siteCoordinates,
+        ppmCategories,
+        setPpmCategories,
         setSiteCordinates,
         setMyCordinates,
         setLastFetchedTime,

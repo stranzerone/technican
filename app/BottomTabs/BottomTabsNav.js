@@ -112,6 +112,8 @@ import { clearWorkOrders, fetchWorkOrders } from '../../utils/Slices/WorkOrderSl
 import WhatsNewPage from '../MoreOptions/WhatsNewScreen';
 import RaiseIssue from '../MoreOptions/RaiseIssue';
 import AttendanceScreen from '../Attandance/AttandanceMainScreen';
+import { getCurrentLocation } from '../WorkOrders/geoLocation';
+import { LoginSrv } from '../../services/LoginSrv';
 
 const MoreStack = () => (
   <Stack.Navigator screenOptions={{ headerShown: false }}>
@@ -253,7 +255,9 @@ const MainNavigation = () => {
     setPpmWorkorder,
     setCloseComplaintPermission,
     setSiteCordinates,
-    siteCoordinates
+    siteCoordinates,
+    setMyCordinates,
+    setPpmCategories
   } = usePermissions();
 
   const users = useSelector((state) => state.users.data);
@@ -348,6 +352,8 @@ const MainNavigation = () => {
       }
         const savedTheme = await AsyncStorage.getItem('userTheme');
         setIsDarkMode(savedTheme ? savedTheme === 'dark' : systemColorScheme === 'dark');
+        const res = await workOrderService.getCategories()
+        setPpmCategories(res.data)
       } catch (error) {
         setIsDarkMode(systemColorScheme === 'dark');
       }
@@ -382,6 +388,7 @@ const MainNavigation = () => {
   useEffect(() => {
     const fetchLogoAndData = async () => {
       try {
+        getCurrentLocation(setMyCordinates)
         const societyString = await AsyncStorage.getItem('userInfo');
         if (societyString) {
           const societyData = JSON.parse(societyString);

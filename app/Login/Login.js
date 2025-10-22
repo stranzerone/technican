@@ -91,7 +91,7 @@ const handleLogin = async (user) => {
         await AsyncStorage.setItem('userInfo', JSON.stringify(response));
         await RegisterAppOneSignal();
       await register();
-      dispatch(fetchAllTeams());
+      // dispatch(fetchAllTeams());
 
       navigation.dispatch(
         CommonActions.reset({
