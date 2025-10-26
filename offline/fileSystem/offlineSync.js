@@ -84,7 +84,7 @@ export const getOfflineData = async (setFetchingOffline,setLastFetchedTime) => {
     });
 
     const cacheResponse = await workOrderService.getOfflineCache();
-    console.log(cacheResponse,'this is offline response')
+
    const complaint_response = await complaintService.getAllComplaints()
     // Safely normalize workorders and directWos
     const sanitizeWorkorders = (source) => {

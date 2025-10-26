@@ -188,8 +188,7 @@ console.log(from,to)
     const url = workOrderService.appendParamsInUrl(`${API_URL}/v3/workorder/filter`, params);
     const headers = await Util.getCommonAuth()
     const response = await ApiCommon.getReq(url, headers, params);
-    // ⏱️ Add 7-second delay before returning response
-    // await new Promise(resolve => setTimeout(resolve, 7000));
+
     return response;
 
   },

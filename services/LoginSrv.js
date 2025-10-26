@@ -32,19 +32,19 @@ const LoginSrv = {
         return ApiCommon.postReq(ismUrl, obj);
     },
     resendOtp: (obj) => {
-        let ismUrl = process.env.REACT_APP_ISM_API_URL + 'resendotp';
+        let ismUrl = process.env.REACT_APP_ISM_API_URL + '/resendotp';
         return ApiCommon.postReq(ismUrl, obj);
     },
     validateOtp: (obj) => {
-        let ismUrl = process.env.REACT_APP_ISM_API_URL + 'validateotp';
+        let ismUrl = API_URL2 + '/validateotp';
         return ApiCommon.postReq(ismUrl, obj);
     },
     getMyAccounts: (token)=>{
-        let ismUrl = process.env.REACT_APP_ISM_API_URL + 'getmyaccounts?token='+token;
+        let ismUrl = API_URL2 + '/getmyaccounts?token='+token;
         return ApiCommon.getReq(ismUrl);
     },
     continueLogin: (token, obj) =>{
-        let ismUrl = process.env.REACT_APP_ISM_API_URL + 'logmein?token='+token;
+        let ismUrl = API_URL2 + '/logmein?token='+token;
         return ApiCommon.postReq(ismUrl, obj);
     },
     uploadFile: (file) => {
@@ -66,9 +66,16 @@ const LoginSrv = {
     // updateProfile :(data)=>{
     //     return ApiCommon.putReq(Util.signUrl(process.env.REACT_APP_ISM_API_URL +'updateUserProfile'),data);
     // },
-    // getLatestLoggedInUser :()=>{
-    //     return ApiCommon.getReq(Util.signUrl(process.env.REACT_APP_ISM_API_URL +'getUserProfileData'));
-    // },
+    getLatestLoggedInUser :async()=>{
+       let ismUrl = API_URL2 + '/getUserProfileData'
+    const user = await Common.getLoggedInUser()
+
+       const params = {
+      "user-id": user.data.id,
+      "api-token": user.data.api_token,
+    };
+        return ApiCommon.getReq(ismUrl,params);
+    },
     // logoutFromSrv :()=>{
     //     return ApiCommon.getReq(Util.signUrl(process.env.REACT_APP_ISM_API_URL +'logout'));
     // } 
