@@ -29,6 +29,7 @@ const mapAllWorkorders = (Status = "OPEN", flag, from, to) => {
     .filter(wo => {
       const dueStr = wo["Due Date"];
       if (!dueStr) return false;
+
       // Convert "2025-08-16 16:24:16" or "2025-08-16" safely to Date
       const dueDate = new Date(dueStr.replace(" ", "T"));
 

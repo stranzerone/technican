@@ -140,7 +140,7 @@ const WorkOrderPage = ({ route }) => {
   const [selectedCustomFilter, setSelectedCustomFilter] = useState({
     "filter": "OPEN",
     "flag": "No Delay",
-    "date": "Today",
+    "date": "today",
     "from": moment().format('YYYY-MM-DD'),
     "to": moment().format('YYYY-MM-DD'),
     

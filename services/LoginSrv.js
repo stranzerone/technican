@@ -23,12 +23,13 @@ const LoginSrv = {
     },
     login:(obj) =>{
         let ismUrl = API_URL2 + '/login';
+        console.log(ismUrl,'this is login api')
         return ApiCommon.postReq(ismUrl, obj);
     },
     generateOtp: (obj) => {
-        let ismUrl = process.env.API_URL2 + '/generateotp';
-        const res = ApiCommon.postReq(ismUrl, obj);
-        return res;
+        let ismUrl = process.env.REACT_APP_ISM_API_URL + 'generateotp';
+        console.log(ismUrl,'thi is ismuri')
+        return ApiCommon.postReq(ismUrl, obj);
     },
     resendOtp: (obj) => {
         let ismUrl = process.env.REACT_APP_ISM_API_URL + '/resendotp';
