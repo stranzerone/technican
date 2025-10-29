@@ -27,8 +27,7 @@ const LoginSrv = {
         return ApiCommon.postReq(ismUrl, obj);
     },
     generateOtp: (obj) => {
-        let ismUrl = process.env.REACT_APP_ISM_API_URL + 'generateotp';
-        console.log(ismUrl,'thi is ismuri')
+        let ismUrl = API_URL2 + '/generateotp';
         return ApiCommon.postReq(ismUrl, obj);
     },
     resendOtp: (obj) => {

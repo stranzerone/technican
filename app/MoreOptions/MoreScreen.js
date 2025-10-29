@@ -686,18 +686,18 @@ const menuSections = [
   );
 
   // Show loading or nothing until theme is loaded
-  if (!isThemeLoaded) {
-    return (
-      <View style={{ 
-        flex: 1, 
-        backgroundColor: theme.backgroundColor,
-        justifyContent: 'center',
-        alignItems: 'center'
-      }}>
-        <Text style={{ color: theme.textSecondary }}>Loading...</Text>
-      </View>
-    );
-  }
+  // if (!isThemeLoaded) {
+  //   return (
+  //     <View style={{ 
+  //       flex: 1, 
+  //       backgroundColor: theme.backgroundColor,
+  //       justifyContent: 'center',
+  //       alignItems: 'center'
+  //     }}>
+  //       <Text style={{ color: theme.textSecondary }}>Loading...</Text>
+  //     </View>
+  //   );
+  // }
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.backgroundColor }}>

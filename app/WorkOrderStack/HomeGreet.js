@@ -137,12 +137,12 @@ useEffect(() => {
   <Text
     style={{
       color: "#FFFFFF",
-      fontSize: 12,
+      fontSize: 10,
       fontWeight: "500",
       marginRight: 8,
     }}
   >
-    Fetch
+  { !count ? "Go Offline":"Refresh" }
   </Text>
 
   <Animated.View
