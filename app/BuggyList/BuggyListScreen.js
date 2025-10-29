@@ -195,7 +195,7 @@ const BuggyListPage = ({ uuid, wo, as, restricted, restrictedTime, id, type, seq
             { height: commentsHeight, backgroundColor: nightMode ? '#1E1E1E' : 'white' },
           ]}
         >
-          <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
+          <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'height' : 'height'} style={{ flex: 1 }}>
             <CommentsPage WoUuId={uuid} />
           </KeyboardAvoidingView>
         </Animated.View>

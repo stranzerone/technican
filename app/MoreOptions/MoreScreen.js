@@ -19,10 +19,10 @@ import { clearAllTeams } from '../../utils/Slices/TeamSlice';
 import { clearAllUsers } from '../../utils/Slices/UsersSlice';
 import { workOrderService } from "../../services/apis/workorderApis";
 import DynamicPopup from "../DynamivPopUps/DynapicPopUpScreen";
-import { clearQueue,deleteFile, getQueueLength } from "../../offline/fileSystem/fileOperations";
+import { clearQueue,deleteFile, getQueueLength, readFromFile } from "../../offline/fileSystem/fileOperations";
 import { clearWorkOrders } from "../../utils/Slices/WorkOrderSlice";
 import { persistor } from "../../utils/Store/Store";
-import { useFocusEffect } from "@react-navigation/native";
+import { useFocusEffect, useRoute } from "@react-navigation/native";
 import { getOfflineData, syncOfflineQueue } from "../../offline/fileSystem/offlineSync";
 import moment from "moment";
 
@@ -33,7 +33,8 @@ const MoreScreen = ({ navigation }) => {
   const [themeMode, setThemeMode] = useState(null); // Initialize as null to prevent premature rendering
   const [isThemeLoaded, setIsThemeLoaded] = useState(false); // Track loading state
   const [popupModel, setPopUpModel] = useState({});
- const [queuesLength , setQueueLengthFile] = useState(0)
+  const [queuesLength , setQueueLengthFile] = useState(0)
+  const [openWoLength, setOpenWoLength] = useState(0);
   // Dynamic popup states
   const [modalVisible, setModalVisible] = useState(false);
   const [popupConfig, setPopupConfig] = useState({
@@ -42,6 +43,46 @@ const MoreScreen = ({ navigation }) => {
     onOk: null,
     showCancel: false
   });
+  const [isSyncing,setIsSyncing] = useState(false)
+  const [isSection,setIsSection] = useState(false)
+  const route = useRoute();
+  const section =route?.params?.section||null
+  
+  const scrollToSection = () => {
+    console.log("scroll")
+    scrollRef.current?.scrollTo({ y: 450, animated: true });
+  };
+
+
+  useFocusEffect(
+    useCallback(() => {
+        getOpenWoLength();
+
+      if (section === "offline") {
+        setIsSection(true);
+        scrollToSection();
+         navigation.setParams({ section: null });
+      }
+    }, [section])
+  );
+
+        const getOpenWoLength = async () => {
+          try {
+            const response = await readFromFile('ch_workorders');
+            const now = new Date();
+  
+            // Filter work orders by due date
+            const filteredWorkorders = Object.values(response).filter(wo => {
+              const dueDate = new Date(wo["Due Date"]);
+              return dueDate <= now;
+            });
+  
+            setOpenWoLength(filteredWorkorders.length);
+          } catch (error) {
+            console.log('Error getting open work orders length:', error);
+          }
+        };
+
 
   // Get theme and other global states from context
   const {nightMode,setNightMode,isOffline,queueLength,setQueueLength,syncQueues, setSyncQueues,setSyncTime,setFetchingOffline,setLastFetchedTime} = usePermissions();
@@ -93,7 +134,7 @@ const MoreScreen = ({ navigation }) => {
   
 
 const fallAnim = useRef(new Animated.Value(0)).current;
-
+ const scrollRef = useRef(null);
 useEffect(() => {
   if (fetchingOffline) {
     Animated.loop(
@@ -148,6 +189,7 @@ const opacity = fallAnim.interpolate({
       if(!isOffline){
         return
       }
+      setIsSyncing(true)
       // Set global loading state to true before starting
       // setFetchingOffline(true);
 
@@ -156,7 +198,6 @@ const opacity = fallAnim.interpolate({
       await syncOfflineQueue(queueLength,setQueueLength,syncQueues, setSyncQueues,setSyncTime)
       }
     const res =  await getOfflineData(setFetchingOffline,setLastFetchedTime);
-    console.log(res,'this is offline data')
        const currentTime = moment().format("HH:mm");
        await AsyncStorage.setItem("lastFetched", currentTime);
       // Note: setFetchingOffline(false) should be called inside getOfflineData
@@ -166,11 +207,11 @@ const opacity = fallAnim.interpolate({
       console.error(error, 'error in refreshOfflineData');
       // Ensure we reset the loading state even if there's an error
       // setFetchingOffline(false);
+    }finally{
+      setIsSyncing(false)
     }
   };
    const fetchFirstOfflineData = async () => {
-      const currentOfflineStatus = await AsyncStorage.getItem('getOfflineData');
-          console.log('get offline data',currentOfflineStatus)
       await refreshOfflineData()
       // await AsyncStorage.setItem('getOfflineData', "true");
     }
@@ -349,10 +390,11 @@ const menuSections = [
         {
           id: "syncOfflineData",
           title: "Sync Offline Data",
-          subtitle: "get  data for offline use",
+          subtitle: "Click to get data for offline use",
           icon: "download-cloud",
           onPress: fetchFirstOfflineData,
           syncData: true,
+          isReady:openWoLength > 0 ?true : false,
 
         },
       ],
@@ -467,7 +509,10 @@ const menuSections = [
       onPressOut={() => handlePressOut(item.id)}
       onPress={item.onPress}
       style={{
-        backgroundColor: theme.cardBackground,
+     backgroundColor:
+      isSection && item.id == "syncOfflineData"
+    ? theme.primaryColor + '60'
+    : theme.cardBackground,
         paddingHorizontal: 16,
         paddingVertical: 14,
         borderBottomWidth: isLast ? 0 : 1,
@@ -528,13 +573,41 @@ const menuSections = [
         {/* Content */}
         <View style={{ flex: 1 }}>
           <View style={{ flexDirection: "row", alignItems: "center" }}>
-            <Text style={{
-              color: theme.textPrimary,
-              fontSize: 16,
-              fontWeight: "500",
-            }}>
-              {item.title}
-            </Text>
+      <View style={{ flexDirection: "row", alignItems: "center" }}>
+  <Text
+    style={{
+      color: theme.textPrimary,
+      fontSize: 16,
+      fontWeight: "500",
+    }}
+  >
+    {item.title}
+  </Text>
+
+  {/* ✅ Status Badge */}
+  {item.syncData && (
+    <View
+      style={{
+        backgroundColor: isSyncing ? "black" : item.isReady ? "#4CAF50" : "#F44336", // green / red
+        paddingHorizontal: 8,
+        paddingVertical: 2,
+        borderRadius: 8,
+        marginLeft: 8,
+      }}
+    >
+      <Text
+        style={{
+          color: "#FFF",
+          fontSize: 10,
+          fontWeight: "600",
+        }}
+      >
+        {isSyncing ? "Syncing..." : item.isReady ? "Ready to Use" : "Click to Fetch"}
+      </Text>
+    </View>
+  )}
+</View>
+
             {item.badge && (
               <View style={{
                 backgroundColor: theme.primaryColor,
@@ -630,6 +703,7 @@ const menuSections = [
     <View style={{ flex: 1, backgroundColor: theme.backgroundColor }}>
 
       <ScrollView
+        ref={scrollRef}
         style={{ flex: 1 }}
         contentContainerStyle={{ paddingBottom: 32 }}
         showsVerticalScrollIndicator={false}
