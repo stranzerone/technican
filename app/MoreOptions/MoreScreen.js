@@ -28,7 +28,7 @@ import moment from "moment";
 
 const MoreScreen = ({ navigation }) => {
   const [animatedItems, setAnimatedItems] = useState({});
-  const {beepSoundActive, setBeepSoundActive,syncStatus,fetchingOffline} = usePermissions();
+  const {beepSoundActive, setBeepSoundActive,syncStatus,fetchingOffline,offlineActive,setIsOfflineActive,} = usePermissions();
   const [user, setUser] = useState({});
   const [themeMode, setThemeMode] = useState(null); // Initialize as null to prevent premature rendering
   const [isThemeLoaded, setIsThemeLoaded] = useState(false); // Track loading state
@@ -381,6 +381,15 @@ const menuSections = [
           showToggle: true,
           toggleValue: beepSoundActive,
         },
+        {
+          id: "offlineEnable",
+          title: "Enable Ofline Mode",
+          subtitle: "Allow you to use your app in offline mode",
+          icon: offlineActive ? "check-circle" : "circle",
+          onPress: () => setIsOfflineActive(!offlineActive),
+          showToggle: true,
+          toggleValue: offlineActive,
+        },
       ],
     },
     {
@@ -397,6 +406,14 @@ const menuSections = [
           isReady:openWoLength > 0 ?true : false,
 
         },
+        //   {
+        //   id: "offlinePage",
+        //   title: "Open Offline Page",
+        //   subtitle: "Click to view offline data",
+        //   icon: "",
+        //   onPress: () => navigation.navigate('OfflinePage'),
+
+        // },
       ],
     },
     {

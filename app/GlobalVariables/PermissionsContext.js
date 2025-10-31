@@ -21,6 +21,7 @@ export const PermissionsProvider = ({ children }) => {
   const [isOffline,setIsoffline]  = useState(false)
   const [syncQueues, setSyncQueues] = useState(false); // 🆕 Queue status state
   const [lastFetchedTime,setLastFetchedTime] = useState(null); // 🆕 Last fetched time state
+  const [offlineActive,setIsOfflineActive] = useState(true);
   // 🆕 Queue status state
 
 
@@ -30,7 +31,7 @@ export const PermissionsProvider = ({ children }) => {
         ppmAsstPermissions,
         complaintPermissions,
         instructionPermissions,
-        complaintFilter,
+        complaintFilter,    
         ppmWorkorder,
         issueRequestPermission,
         nightMode,
@@ -43,6 +44,8 @@ export const PermissionsProvider = ({ children }) => {
         isOffline,
         syncQueues,
         lastFetchedTime,
+        offlineActive,
+        setIsOfflineActive,
         setLastFetchedTime,
         setIsoffline,
         setSyncQueues,

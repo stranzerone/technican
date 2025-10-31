@@ -113,12 +113,14 @@ import WhatsNewPage from '../MoreOptions/WhatsNewScreen';
 import RaiseIssue from '../MoreOptions/RaiseIssue';
 import { LoginSrv } from '../../services/LoginSrv';
 import { clearQueue, deleteFile } from '../../offline/fileSystem/fileOperations';
+import OfflineUI from '../MoreOptions/OfflineViewPage';
 
 const MoreStack = () => (
   <Stack.Navigator screenOptions={{ headerShown: false }}>
     <Stack.Screen name="MoreScreen" component={MoreScreen} />
     <Stack.Screen name="WhatsNew" component={WhatsNewPage} />
     <Stack.Screen name="RaiseIssue" component={RaiseIssue} />
+    <Stack.Screen name="OfflinePage" component={OfflineUI} />
 
 
 
