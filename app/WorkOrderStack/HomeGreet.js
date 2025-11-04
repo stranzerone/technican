@@ -3,6 +3,7 @@ import { View, Text, Pressable, Animated } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import NetInfo from '@react-native-community/netinfo';
+import { useNavigation } from "@react-navigation/native";
 
 const OfflineSyncCard = ({
   theme,
@@ -13,7 +14,6 @@ const OfflineSyncCard = ({
   rotateInterpolate,
   refreshing,
   fetchingOffline,
-  refreshOfflineData,
   syncTime,
   tickAnimation,
   pulseAnimation,
@@ -31,6 +31,15 @@ const OfflineSyncCard = ({
     }
   };
 
+const navigation = useNavigation();
+
+  const navigateToSyncScreen = () => {
+navigation.navigate("More", {
+  screen: "MoreScreen",
+  params: { section: "offline" },
+});
+  }
+
   const [user,setUser]  = useState()
  useEffect(() => {
   
@@ -46,17 +55,7 @@ const OfflineSyncCard = ({
         console.error('Error fetching user:', error);
       }
     };
-
-    // const fetchFirstOfflineData = async () => {
-    //   const currentOfflineStatus = await AsyncStorage.getItem('getOfflineData');
-    //   if (currentOfflineStatus === "false") {
-    //   await refreshOfflineData()
-    //   await AsyncStorage.setItem('getOfflineData', "true");
-    //   }
-    // }
-
     fetchUser();
-    // fetchFirstOfflineData()
   }, []);
 
 useEffect(() => {
@@ -111,7 +110,66 @@ useEffect(() => {
         </View>
   
         {/* Action Button */}
+   { offline ?
+        <View className="bg-red-500  rounded px-2">
+          <Text style={{fontSize:11}} className=' font-bold text-white'>Offline</Text>
+        </View>
+        :
+  <Pressable
+  onPress={isOfflineEnabled ? navigateToSyncScreen : handleEnableOffline}
+  disabled={fetchingOffline || offline}
+  style={({ pressed }) => ({
+    opacity: pressed || fetchingOffline ? 0.7 : 1,
+    backgroundColor: "rgba(255, 255, 255, 0.15)",
+    paddingVertical: 5,
+    paddingHorizontal: 14,
+    borderRadius: 25,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    shadowColor: "#000",
+    shadowOpacity: 0.2,
+    shadowOffset: { width: 0, height: 2 },
+    shadowRadius: 3,
+    elevation: 3, // Android shadow
+  })}
+>
+  <Text
+    style={{
+      color: "#FFFFFF",
+      fontSize: 10,
+      fontWeight: "500",
+      marginRight: 8,
+    }}
+  >
+  { !count ? "Go Offline":"Refresh" }
+  </Text>
 
+  <Animated.View
+    style={{
+      transform: [
+        {
+          rotate:
+            refreshing || fetchingOffline ? rotateInterpolate : "0deg",
+        },
+      ],
+    }}
+  >
+    <Feather
+      name={
+        !isOfflineEnabled
+          ? "wifi-off"
+          : refreshing || fetchingOffline
+          ? "loader"
+          : "download-cloud"
+      }
+      size={18}
+      color="#FFFFFF"
+    />
+  </Animated.View>
+</Pressable>
+
+        }
      
       </View>
 
@@ -258,12 +316,10 @@ useEffect(() => {
           {/* Status Indicator */}
           <View style={{ alignItems: "center" }}>
             {!fetchingOffline && queueLenghtFile === 0 ? (
-  offline ?
-        <View className="bg-red-500  rounded px-2">
-          <Text style={{fontSize:11}} className=' font-bold text-white'>Offline</Text>
-        </View>
-        :
-null
+             <Animated.View style={{ transform: [{ scale: fetchingOffline ? tickAnimation : 1 }] }}>
+  <Feather name={!count ? "cloud-off" : "check-circle"} size={24} color="white" />
+</Animated.View>
+
             ) : (
               <Animated.View
                 style={{
@@ -289,7 +345,11 @@ null
                 marginTop: 2,
               }}
             >
-              
+              {!count ? "Refresh": fetchingOffline
+                ? "Fetching"
+                : queueLenghtFile === 0
+                ? "Ready"
+                : "Pending"}
             </Text>
           </View>
         </View>

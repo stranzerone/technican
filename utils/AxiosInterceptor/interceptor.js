@@ -68,27 +68,42 @@ const mapAllWorkorders = (Status = "OPEN", flag, from, to) => {
       { route: '/addComplaint', method: "POST" }
     ];
 
-    const mapWorkorders = (ids = [], breakdown, Status = "OPEN", flag) => {
-      return ids
-        .map(id => {
-          const wo = ch_workorders[id];
-    
-          return wo && wo.Status === Status && wo.breakdown == breakdown
-            ? (
-              flag === undefined
-                // ✅ if flag not given → just return wo
-                ? { as: {}, st: {}, wo }
-                // ✅ if flag = true → only when wo.flag_delay is true
-                : (flag
-                  ? (wo.flag_delay ? { as: {}, st: {}, wo } : null)
-                  // ✅ if flag = false → only when wo.flag_delay is false/undefined
-                  : (!wo.flag_delay ? { as: {}, st: {}, wo } : null)
-                )
-            )
-            : null; // if no wo or status mismatch
-        })
-        .filter(Boolean); // remove nulls
-    };
+const mapWorkorders = (ids = [], breakdown, Status = "OPEN", flag, from, to) => {
+  const now = new Date();
+  const fromDate = from ? new Date(from + "T00:00:00") : null;
+  const toDate = to ? new Date(to + "T23:59:59") : null;
+  return ids
+    .map(id => {
+      const wo = ch_workorders[id];
+      if (!wo) return null;
+
+      if (wo.Status?.toUpperCase() !== Status.toUpperCase()) return null;
+
+      if (flag !== undefined) {
+        const flagBool = flag === true || flag === "true";
+        if (flagBool && !wo.flag_delay) return null;
+        if (!flagBool && wo.flag_delay) return null;
+      }
+
+      const dueStr = wo["Due Date"] || wo["due_date"];
+      if (!dueStr) return null;
+
+      const dueDate = new Date(dueStr.replace(/ /g, "T"));
+      if (isNaN(dueDate)) return null;
+
+      const withinRange =
+        (!fromDate || dueDate >= fromDate) &&
+        (!toDate || dueDate <= toDate) &&
+        dueDate <= now;
+
+      if (!withinRange) return null;
+
+      return { as: {}, st: {}, wo };
+    })
+    .filter(Boolean);
+};
+
+
 
     // if (!isOffline) {
     if (!isOffline) {
@@ -136,9 +151,11 @@ const mapAllWorkorders = (Status = "OPEN", flag, from, to) => {
           const assetStatus = params?.Status
           const assetFlag = params?.flag_delay
           const AssetPage = params?.page_no?.toString()
+          const assetFrom = params?.from
+          const assetTo = params?.to
 
        
-          return { ...responseTemplate, data: mapWorkorders(assetIDs, assetBreakdown, assetStatus, assetFlag)};
+          return { ...responseTemplate, data: mapWorkorders(assetIDs, assetBreakdown, assetStatus, assetFlag,assetFrom,assetTo)};
 
         case url.includes('/v3/workorder/assigned/location'):
           const locationIDKey = params?.location_uuid?.toString(); // Ensure key is string
@@ -147,8 +164,10 @@ const mapAllWorkorders = (Status = "OPEN", flag, from, to) => {
           const locationStatus = params?.Status
           const locationFlag = params?.flag_delay
           const LocationPage = params?.page_no?.toString()
+          const locationFrom = params?.from
+          const locationTo = params?.to
 
-          return { ...responseTemplate, data: mapWorkorders(locationIDs, locationBreakdown, locationStatus, locationFlag) };
+          return { ...responseTemplate, data: mapWorkorders(locationIDs, locationBreakdown, locationStatus, locationFlag, locationFrom, locationTo) };
 
         case url.includes('/v3/insts'):
           if (ch_workorders[params.ref_uuid]) {

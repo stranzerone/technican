@@ -131,7 +131,6 @@ const MoreStack = () => (
 const CustomTabBar = ({ state, descriptors, navigation, showOfflineIndicator, isOnlineMessage, keyboardVisible }) => {
   const { nightMode } = usePermissions();
   const isDarkMode = nightMode;
-
   // Hide tab bar when keyboard is visible
   if (keyboardVisible) {
     return showOfflineIndicator ? (
@@ -247,6 +246,7 @@ const MainNavigation = () => {
   const systemColorScheme = useColorScheme();
   const dispatch = useDispatch();
   const navigation = useNavigation();
+  const [isOnline, setIsOnline] = useState(false);
 
   const {
     setPpmAsstPermissions,
@@ -288,7 +288,7 @@ const MainNavigation = () => {
 
     const unsubscribe = NetInfo.addEventListener(state => {
       const isCurrentlyConnected = state.isConnected;
-      
+      setIsOnline(isCurrentlyConnected)
       // Clear any existing timers
       if (offlineTimer) {
         clearTimeout(offlineTimer);
@@ -340,17 +340,17 @@ const MainNavigation = () => {
       }
     };
   }, []); // Fixed: Removed problematic dependencies
-
   useEffect(() => {
     const loadTheme = async () => {
       try {
-        const logRes =await  LoginSrv.getLatestLoggedInUser()
+        if(isOnline){
+        const logRes =  await  LoginSrv.getLatestLoggedInUser()
         if(logRes.status === "success"){
        await AsyncStorage.setItem('userInfo',JSON.stringify(logRes));
         }else{
           await handleLogout()
         }
-        console.log(logRes,'this is user info check')
+      }
         const savedTheme = await AsyncStorage.getItem('userTheme');
         setIsDarkMode(savedTheme ? savedTheme === 'dark' : systemColorScheme === 'dark');
         const res = await workOrderService.getCategories()
@@ -426,6 +426,8 @@ const MainNavigation = () => {
     try {
       await workOrderService.appUnrigester();
       await AsyncStorage.removeItem('userInfo');
+      await clearQueue('queueData');
+      await deleteFile();
       dispatch(clearAllTeams());
       dispatch(clearAllUsers());
       navigation.replace('Login');
