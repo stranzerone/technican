@@ -405,7 +405,7 @@ export const workOrderService = {
 
 
 
-  markAsCompleteWo: async ({ item, remark, type = "COMPLETED", wo_type,myCoordinates }) => {
+  markAsCompleteWo: async ({ item, remark, type = "COMPLETED", wo_type }) => {
     const url = workOrderService.appendParamsInUrl(`${API_URL}/v3/workorder`);
     const headers = await Util.getCommonAuth()
     let user = await Common.getLoggedInUser()
@@ -430,7 +430,6 @@ export const workOrderService = {
       u: user.data.id,
       r: remark,
     };
-    console.log(myCoordinates,'this are mine')
 
     // Push the new entry
     existingUh.push(newUhEntry);
@@ -446,7 +445,6 @@ export const workOrderService = {
       updated_at: new Date().toISOString().replace("T", " ").split(".")[0],
       updated_by: user.data.id,
       uuid: item.uuid,
-      type: wo_type,
     };
     if (type == "COMPLETED") {
       payload.instruction_remark = remark

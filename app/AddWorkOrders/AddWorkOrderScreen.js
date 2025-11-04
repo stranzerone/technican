@@ -478,7 +478,7 @@ const getStyles = (nightMode) => StyleSheet.create({
     alignItems: 'center',
   },
   button: {
-    backgroundColor: nightMode ? '#1E40AF' : '#074B7C',
+    backgroundColor: nightMode ? '#3B82F6' : '#3B82F6',
     paddingVertical: 16,
     fontSize: 22,
     paddingHorizontal: 30,

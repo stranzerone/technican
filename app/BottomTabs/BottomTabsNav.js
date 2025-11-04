@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   View,
   StyleSheet,
@@ -10,7 +10,7 @@ import {
   Platform,
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { NavigationContainer, useNavigation } from '@react-navigation/native';
+import { NavigationContainer, useFocusEffect, useNavigation } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createStackNavigator } from '@react-navigation/stack';
 import { useDispatch, useSelector } from 'react-redux';
@@ -340,27 +340,33 @@ const MainNavigation = () => {
       }
     };
   }, []); // Fixed: Removed problematic dependencies
-  useEffect(() => {
+useFocusEffect(
+  useCallback(() => {
     const loadTheme = async () => {
       try {
-        if(isOnline){
-        const logRes =  await  LoginSrv.getLatestLoggedInUser()
-        if(logRes.status === "success"){
-       await AsyncStorage.setItem('userInfo',JSON.stringify(logRes));
-        }else{
-          await handleLogout()
+        if (isOnline) {
+          const logRes = await LoginSrv.getLatestLoggedInUser();
+          if (logRes.status === "success") {
+            await AsyncStorage.setItem('userInfo', JSON.stringify(logRes));
+          } else {
+            await handleLogout();
+          }
         }
-      }
+
         const savedTheme = await AsyncStorage.getItem('userTheme');
         setIsDarkMode(savedTheme ? savedTheme === 'dark' : systemColorScheme === 'dark');
-        const res = await workOrderService.getCategories()
-        setPpmCategories(res.data)
+
+        const res = await workOrderService.getCategories();
+        setPpmCategories(res.data);
       } catch (error) {
+        console.log('Error in loadTheme:', error);
         setIsDarkMode(systemColorScheme === 'dark');
       }
     };
+
     loadTheme();
-  }, [systemColorScheme]);
+  }, [systemColorScheme, isOnline])
+);
 
   useEffect(() => {
     const loadPermissions = async () => {
@@ -389,7 +395,8 @@ const MainNavigation = () => {
   useEffect(() => {
     const fetchLogoAndData = async () => {
       try {
-        getCurrentLocation(setMyCordinates)
+        await workOrderService.getSiteInfo();
+      const res=  await getCurrentLocation(setMyCordinates)
         const societyString = await AsyncStorage.getItem('userInfo');
         if (societyString) {
           const societyData = JSON.parse(societyString);
@@ -402,8 +409,8 @@ const MainNavigation = () => {
             geoAttd:parsedData.sc.enableGeoFencingAttendance
           })
           setSiteLogo(parsedData.logo);
+
         }
-        await workOrderService.getSiteInfo();
         // await workOrderService.getStatuesUuid();
         //   dispatch(clearWorkOrders())
         //   dispatch(fetchWorkOrders())
@@ -418,7 +425,7 @@ const MainNavigation = () => {
       }
     };
     fetchLogoAndData();
-  }, [dispatch, users, teams]);
+  }, []);
 
   useNfcTagHandler({ setPopupVisible, setPopupMessage, setPopupType });
 

@@ -103,7 +103,7 @@ useEffect(() => {
     marginBottom: 2,
   }}
 >
-  Hii {user?.name?.length > 20 ? user.name.slice(0, 20) + '...' : user?.name}! 👋
+  Hi {user?.name?.length > 20 ? user.name.slice(0, 20) + '...' : user?.name}! 👋
 </Text>
 
     
