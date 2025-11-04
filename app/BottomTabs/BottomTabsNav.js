@@ -395,11 +395,11 @@ const MainNavigation = () => {
           const societyData = JSON.parse(societyString);
           const parsedData = JSON.parse(societyData.data.society.data);
           setSiteCordinates({
-            lat:parsedData.lat,
-            lng:parsedData.lng,
-            rad:parsedData.geoRad,
-            geoWo:parsedData.enableGeoFencingWorkOrder,
-            geoAttd:parsedData.enableGeoFencingAttendance
+            lat:parsedData.sc.lat,
+            lng:parsedData.sc.lng,
+            rad:parsedData.sc.rad,
+            geoWo:parsedData.sc.enableGeoFencingWorkOrder,
+            geoAttd:parsedData.sc.enableGeoFencingAttendance
           })
           setSiteLogo(parsedData.logo);
         }
