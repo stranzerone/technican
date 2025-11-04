@@ -5,7 +5,7 @@ import WorkOrdersMainScreen from '../WorkOrderStack/WoDynamicTabScreen';
 import BuggyListTopTabs from '../BuggyListTopTabs/BuggyListTopTabs';
 import WorkOrderHomeTab from '../WorkOrderStack/WoDynamicTabScreen';
 import NfcManager, { NfcEvents } from 'react-native-nfc-manager';
-import GetUuIdForTag from '../../service/NfcTag/GetUuId';
+import GetUuIdForTag from '../../services/NfcTag/GetUuId';
 import { useEffect,useState } from 'react';
 import { Text, View } from 'react-native';
 import DynamicPopup from '../DynamivPopUps/DynapicPopUpScreen';

@@ -1,6 +1,5 @@
 import React, { useLayoutEffect, useState } from 'react';
 import { SafeAreaView, View, TextInput, Image, Text, TouchableOpacity, StyleSheet, Platform } from 'react-native';
-import { loginApi } from '../../service/UserLoginApis/LoginApi';
 import { useNavigation, CommonActions } from '@react-navigation/native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import technicianImage from '../../assets/SvgImages/Technician.png';
@@ -10,8 +9,9 @@ import { APP_VERSION } from '@env';
 import { useDispatch } from 'react-redux';
 import { fetchAllTeams } from '../../utils/Slices/TeamSlice';
 import { Linking } from 'react-native';
-import { RegisterAppOneSignal } from '../../service/OneSignalNotifications/RegisterOnesignal'
+import { RegisterAppOneSignal } from '../../services/oneSignal/RegisterOneSIgnal';
 import { workOrderService } from '../../services/apis/workorderApis';
+import { LoginSrv } from '../../services/LoginSrv';
 
 const NewLoginScreen = () => {
   const [email, setEmail] = useState('');
@@ -54,72 +54,80 @@ const NewLoginScreen = () => {
     }
   };
 
-  const handleLogin = async () => {
-    if (!email || !password) {
-      setPopupMessage('Email and Password are required.');
-      setWarningType('warning');
-      setPopupVisible(true);
+const handleLogin = async (user) => {
+  // Simple helper for showing popup messages
+  const showPopup = (message, type = 'error') => {
+    setPopupMessage(message);
+    setWarningType(type);
+    setPopupVisible(true);
+  };
+
+  // Validate input
+  if (!email || !password) {
+    return showPopup('Email and Password are required.', 'warning');
+  }
+
+  const payload = {
+    identity: email,
+    password,
+    tenant: 0,
+    user_id: user?.user_id || null,
+  };
+
+  try {
+    setLoading(true);
+
+    const  response = await LoginSrv.login(payload);
+    // Handle success with token
+    const data = response?.data;
+    if (data?.api_token) {
+      setEmail('');
+      setPassword('');
+
+
+
+      // Role-based logic
+      if (['groundstaff', 'admin', 'supervisor'].includes(data.role)) {
+        await AsyncStorage.setItem('userInfo', JSON.stringify(response));
+        await RegisterAppOneSignal();
+      await register();
+      dispatch(fetchAllTeams());
+
+      navigation.dispatch(
+        CommonActions.reset({
+          index: 0,
+          routes: [{ name: 'Home' }],
+        })
+      );
+      }
+
+          showPopup( "Not authorized with current role"|| 'Unknown error');
+
+    }
+
+    // Handle multiple users
+    if (Array.isArray(data) && data.length > 1) {
+      setMultipleUsers(data);
+      setShowUserCard(true);
       return;
     }
 
-    try {
-      setLoading(true);
-      const data = { email, password };
-      const response = await loginApi(data);
-      if (response && response.status === 'success') {
-        setEmail('');
-        setPassword('');
-
- 
-      
-        await register();
-        dispatch(fetchAllTeams())
-        navigation.dispatch(
-          CommonActions.reset({
-            index: 0,
-            routes: [{ name: 'Home' }],
-          })
-        );
-      } else if (Array.isArray(response.data) && response.data.length > 1) {
-        setMultipleUsers(response.data);
-        setShowUserCard(true);
-      } else {
-        setPopupMessage(response.message || 'Unknown error');
-        setWarningType('error');
-        setPopupVisible(true);
-      }
-    } catch (error) {
-      console.error('Login error:', error);
-      setPopupMessage('Login failed. Please try again.');
-      setWarningType('error');
-      setPopupVisible(true);
-    } finally {
-      setLoading(false);
-    }
-  };
+    // Handle generic error
+    showPopup('Unknown error');
+  } catch (error) {
+    console.error('Login error:', error);
+    showPopup('Login failed. Please try again.');
+  } finally {
+    setLoading(false);
+  }
+};
 
   const handleUserSelect = async (user) => {
     setShowUserCard(false)
     try {
       setLoading(true);
-      const data = { email, password, user };
-      const response = await loginApi(data);
+      handleLogin(user)
 
-      if (response && response.status === 'success') {
-        setEmail('');
-        setPassword('');
-      
-        navigation.dispatch(
-          CommonActions.reset({
-            index: 0,
-            routes: [{ name: 'Home' }],
-          })
-        );
-      } else {
-        setPopupMessage(response.message || 'Unknown error');
-        setWarningType('error');
-        setPopupVisible(true);
-      }
     } catch (error) {
       console.error('Error logging in with selected user:', error);
       setPopupMessage('Login failed. Please try again.');
@@ -211,7 +219,7 @@ const NewLoginScreen = () => {
           visible={showUserCard}
           onClose={() => setShowUserCard(false)}
           users={multipleUsers}
-          onSelectUser={handleUserSelect}
+          onSelectUser={handleLogin}
         />
       )}
     </SafeAreaView>

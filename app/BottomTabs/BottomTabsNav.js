@@ -68,7 +68,6 @@ import InventoryOptionsScreen from '../Inventory/InventoryMainScreen';
 import IRItemsScreen from '../Inventory/IR/IssueRequestScreen';
 import CreateIRScreen from '../Inventory/IR/RaiseIssueRequest';
 import IRDetailScreen from '../Inventory/IR/IRItemInfo';
-import FilteredWorkOrderPage from '../WorkOrders/ScannedWorkOrder';
 
 const QRCodeStack = () => (
   <Stack.Navigator screenOptions={{ headerShown: false }}>
@@ -77,7 +76,6 @@ const QRCodeStack = () => (
     <Stack.Screen name="IssuedRequests" component={IRItemsScreen} />
     <Stack.Screen name="CreateIssueRequest" component={CreateIRScreen} />
     <Stack.Screen name="IrDetail" component={IRDetailScreen} />
-    <Stack.Screen name="ScannedWo" component={FilteredWorkOrderPage} />
     <Stack.Screen name="ScannedWoInsturctions" component={BuggyListTopTabs} />
   </Stack.Navigator>
 );
@@ -113,12 +111,14 @@ import MoreScreen from '../MoreOptions/MoreScreen';
 import { clearWorkOrders, fetchWorkOrders } from '../../utils/Slices/WorkOrderSlice';
 import WhatsNewPage from '../MoreOptions/WhatsNewScreen';
 import RaiseIssue from '../MoreOptions/RaiseIssue';
+import { LoginSrv } from '../../services/LoginSrv';
+import { clearQueue, deleteFile } from '../../offline/fileSystem/fileOperations';
 
 const MoreStack = () => (
   <Stack.Navigator screenOptions={{ headerShown: false }}>
     <Stack.Screen name="MoreScreen" component={MoreScreen} />
     <Stack.Screen name="WhatsNew" component={WhatsNewPage} />
-        <Stack.Screen name="RaiseIssue" component={RaiseIssue} />
+    <Stack.Screen name="RaiseIssue" component={RaiseIssue} />
 
 
 
@@ -129,7 +129,6 @@ const MoreStack = () => (
 const CustomTabBar = ({ state, descriptors, navigation, showOfflineIndicator, isOnlineMessage, keyboardVisible }) => {
   const { nightMode } = usePermissions();
   const isDarkMode = nightMode;
-
   // Hide tab bar when keyboard is visible
   if (keyboardVisible) {
     return showOfflineIndicator ? (
@@ -245,6 +244,7 @@ const MainNavigation = () => {
   const systemColorScheme = useColorScheme();
   const dispatch = useDispatch();
   const navigation = useNavigation();
+  const [isOnline, setIsOnline] = useState(false);
 
   const {
     setPpmAsstPermissions,
@@ -282,7 +282,7 @@ const MainNavigation = () => {
 
     const unsubscribe = NetInfo.addEventListener(state => {
       const isCurrentlyConnected = state.isConnected;
-      
+      setIsOnline(isCurrentlyConnected)
       // Clear any existing timers
       if (offlineTimer) {
         clearTimeout(offlineTimer);
@@ -334,10 +334,17 @@ const MainNavigation = () => {
       }
     };
   }, []); // Fixed: Removed problematic dependencies
-
   useEffect(() => {
     const loadTheme = async () => {
       try {
+        if(isOnline){
+        const logRes =  await  LoginSrv.getLatestLoggedInUser()
+        if(logRes.status === "success"){
+       await AsyncStorage.setItem('userInfo',JSON.stringify(logRes));
+        }else{
+          await handleLogout()
+        }
+      }
         const savedTheme = await AsyncStorage.getItem('userTheme');
         setIsDarkMode(savedTheme ? savedTheme === 'dark' : systemColorScheme === 'dark');
       } catch (error) {
@@ -381,13 +388,13 @@ const MainNavigation = () => {
           setSiteLogo(parsedImages.logo);
         }
         await workOrderService.getSiteInfo();
-        await workOrderService.getStatuesUuid();
-    dispatch(clearWorkOrders())
-          dispatch(fetchWorkOrders())
-        if (!users?.length || !teams?.length) {
-          dispatch(fetchAllTeams());
-          dispatch(fetchAllUsers());
-        }
+        // await workOrderService.getStatuesUuid();
+        //   dispatch(clearWorkOrders())
+        //   dispatch(fetchWorkOrders())
+        // if (!users?.length || !teams?.length) {
+        //   dispatch(fetchAllTeams());
+        //   dispatch(fetchAllUsers());
+        // }
       
 
       } catch (error) {
@@ -403,6 +410,8 @@ const MainNavigation = () => {
     try {
       await workOrderService.appUnrigester();
       await AsyncStorage.removeItem('userInfo');
+      await clearQueue('queueData');
+      await deleteFile();
       dispatch(clearAllTeams());
       dispatch(clearAllUsers());
       navigation.replace('Login');

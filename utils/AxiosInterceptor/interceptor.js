@@ -18,25 +18,48 @@ export const Interceptor = {
     const ch_instructions = await readFromFile('ch_instructions');
 
 
-    const mapAllWorkorders = (Status = "OPEN", flag) => {
-      const now = new Date();
-      return Object.values(ch_workorders)
-        .filter(wo => {
-          const dueDate = new Date(wo["Due Date"]);
-          return (
-            (dueDate <= now && wo.Status == Status && flag !== undefined)
-              ? (flag ? (wo.flag_delay && wo.Status == Status)
-                : (!wo.flag_delay && wo.Status == Status))
-              : (wo && wo.Status == Status)
-          );
+const mapAllWorkorders = (Status = "OPEN", flag, from, to) => {
+  const now = new Date();
 
-        })
-        .map(wo => ({
-          as: {},
-          st: {},
-          wo: wo,
-        }));
-    };
+  // Normalize from/to dates to midnight for accurate date comparison
+  const fromDate = from ? new Date(from + "T00:00:00") : null;
+  const toDate = to ? new Date(to + "T23:59:59") : null;
+
+  return Object.values(ch_workorders)
+    .filter(wo => {
+      const dueStr = wo["Due Date"];
+      if (!dueStr) return false;
+
+      // Convert "2025-08-16 16:24:16" or "2025-08-16" safely to Date
+      const dueDate = new Date(dueStr.replace(" ", "T"));
+
+      // If invalid date, skip
+      if (isNaN(dueDate.getTime())) return false;
+
+      // Compare only dates (ignore time if not needed)
+      const withinRange = fromDate && toDate
+        ? dueDate >= fromDate && dueDate <= toDate && dueDate <= now
+        : dueDate <= now;
+
+      if (!withinRange) return false;
+      if (wo.Status !== Status) return false;
+      if (wo.object_type === "HK") return false;
+
+      // Handle flag logic
+      if (flag !== undefined) {
+        if (flag && !wo.flag_delay) return false;
+        if (!flag && wo.flag_delay) return false;
+      }
+
+      return true;
+    })
+    .map(wo => ({
+      as: {},
+      st: {},
+      wo: wo,
+    }));
+};
+
 
     const excludedOfflineRoutes = [
       { route: '/v3/workorder', method: 'POST' },
@@ -45,27 +68,42 @@ export const Interceptor = {
       { route: '/addComplaint', method: "POST" }
     ];
 
-    const mapWorkorders = (ids = [], breakdown, Status = "OPEN", flag) => {
-      return ids
-        .map(id => {
-          const wo = ch_workorders[id];
-    
-          return wo && wo.Status === Status && wo.breakdown == breakdown
-            ? (
-              flag === undefined
-                // ✅ if flag not given → just return wo
-                ? { as: {}, st: {}, wo }
-                // ✅ if flag = true → only when wo.flag_delay is true
-                : (flag
-                  ? (wo.flag_delay ? { as: {}, st: {}, wo } : null)
-                  // ✅ if flag = false → only when wo.flag_delay is false/undefined
-                  : (!wo.flag_delay ? { as: {}, st: {}, wo } : null)
-                )
-            )
-            : null; // if no wo or status mismatch
-        })
-        .filter(Boolean); // remove nulls
-    };
+const mapWorkorders = (ids = [], breakdown, Status = "OPEN", flag, from, to) => {
+  const now = new Date();
+  const fromDate = from ? new Date(from + "T00:00:00") : null;
+  const toDate = to ? new Date(to + "T23:59:59") : null;
+  return ids
+    .map(id => {
+      const wo = ch_workorders[id];
+      if (!wo) return null;
+
+      if (wo.Status?.toUpperCase() !== Status.toUpperCase()) return null;
+
+      if (flag !== undefined) {
+        const flagBool = flag === true || flag === "true";
+        if (flagBool && !wo.flag_delay) return null;
+        if (!flagBool && wo.flag_delay) return null;
+      }
+
+      const dueStr = wo["Due Date"] || wo["due_date"];
+      if (!dueStr) return null;
+
+      const dueDate = new Date(dueStr.replace(/ /g, "T"));
+      if (isNaN(dueDate)) return null;
+
+      const withinRange =
+        (!fromDate || dueDate >= fromDate) &&
+        (!toDate || dueDate <= toDate) &&
+        dueDate <= now;
+
+      if (!withinRange) return null;
+
+      return { as: {}, st: {}, wo };
+    })
+    .filter(Boolean);
+};
+
+
 
     // if (!isOffline) {
     if (!isOffline) {
@@ -102,7 +140,9 @@ export const Interceptor = {
           const selectedFilter = params?.Status?.toString();
           const page = params?.page_no?.toString()
           const flagFilter = params?.flag_delay
-          return { ...responseTemplate, data: mapAllWorkorders(selectedFilter, flagFilter) };
+          const from = params?.from
+          const to = params?.to
+          return { ...responseTemplate, data: mapAllWorkorders(selectedFilter, flagFilter,from,to) };
 
         case url.includes('/v3/workorder/assigned/asset?'):
           const assetBreakdown = params?.breakdown
@@ -111,9 +151,11 @@ export const Interceptor = {
           const assetStatus = params?.Status
           const assetFlag = params?.flag_delay
           const AssetPage = params?.page_no?.toString()
+          const assetFrom = params?.from
+          const assetTo = params?.to
 
        
-          return { ...responseTemplate, data: mapWorkorders(assetIDs, assetBreakdown, assetStatus, assetFlag)};
+          return { ...responseTemplate, data: mapWorkorders(assetIDs, assetBreakdown, assetStatus, assetFlag,assetFrom,assetTo)};
 
         case url.includes('/v3/workorder/assigned/location'):
           const locationIDKey = params?.location_uuid?.toString(); // Ensure key is string
@@ -122,8 +164,10 @@ export const Interceptor = {
           const locationStatus = params?.Status
           const locationFlag = params?.flag_delay
           const LocationPage = params?.page_no?.toString()
+          const locationFrom = params?.from
+          const locationTo = params?.to
 
-          return { ...responseTemplate, data: mapWorkorders(locationIDs, locationBreakdown, locationStatus, locationFlag) };
+          return { ...responseTemplate, data: mapWorkorders(locationIDs, locationBreakdown, locationStatus, locationFlag, locationFrom, locationTo) };
 
         case url.includes('/v3/insts'):
           if (ch_workorders[params.ref_uuid]) {

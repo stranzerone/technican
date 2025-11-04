@@ -16,8 +16,9 @@ const BuggyListTopTabs = ({ route }) => {
   const restricted = route.params.restricted;
   const restrictedTime = route.params.restrictedTime;
   const as = route.params.as || {}; // Ensure 'as' is defined
+  const wo_type = route.params.wo_type || null
   const navigation = useNavigation();
-
+console.log(wo_type,'in top')
   const handleBuggyChange = (value) => {
     setCommentOpen(value);
   };
@@ -37,6 +38,7 @@ const BuggyListTopTabs = ({ route }) => {
               <BuggyListPage
                 restricted={restricted}
                 restrictedTime={restrictedTime}
+                wo_type={ wo_type}
                 uuid={uuid}
                 wo={wo}
                 as={as}

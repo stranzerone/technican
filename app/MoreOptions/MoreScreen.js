@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   View,
   Text,
@@ -8,7 +8,7 @@ import {
   Switch,
   Alert,
   Image,
-  Appearance,
+  Appearance,Animated, Easing
 } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { usePermissions } from "../GlobalVariables/PermissionsContext";
@@ -19,19 +19,22 @@ import { clearAllTeams } from '../../utils/Slices/TeamSlice';
 import { clearAllUsers } from '../../utils/Slices/UsersSlice';
 import { workOrderService } from "../../services/apis/workorderApis";
 import DynamicPopup from "../DynamivPopUps/DynapicPopUpScreen";
-import { clearQueue,deleteFile, getQueueLength } from "../../offline/fileSystem/fileOperations";
+import { clearQueue,deleteFile, getQueueLength, readFromFile } from "../../offline/fileSystem/fileOperations";
 import { clearWorkOrders } from "../../utils/Slices/WorkOrderSlice";
 import { persistor } from "../../utils/Store/Store";
-import { useFocusEffect } from "@react-navigation/native";
+import { useFocusEffect, useRoute } from "@react-navigation/native";
+import { getOfflineData, syncOfflineQueue } from "../../offline/fileSystem/offlineSync";
+import moment from "moment";
 
 const MoreScreen = ({ navigation }) => {
   const [animatedItems, setAnimatedItems] = useState({});
-  const {beepSoundActive, setBeepSoundActive,syncStatus} = usePermissions();
+  const {beepSoundActive, setBeepSoundActive,syncStatus,fetchingOffline} = usePermissions();
   const [user, setUser] = useState({});
   const [themeMode, setThemeMode] = useState(null); // Initialize as null to prevent premature rendering
   const [isThemeLoaded, setIsThemeLoaded] = useState(false); // Track loading state
   const [popupModel, setPopUpModel] = useState({});
- const [queuesLength , setQueueLengthFile] = useState(0)
+  const [queuesLength , setQueueLengthFile] = useState(0)
+  const [openWoLength, setOpenWoLength] = useState(0);
   // Dynamic popup states
   const [modalVisible, setModalVisible] = useState(false);
   const [popupConfig, setPopupConfig] = useState({
@@ -40,13 +43,49 @@ const MoreScreen = ({ navigation }) => {
     onOk: null,
     showCancel: false
   });
+  const [isSyncing,setIsSyncing] = useState(false)
+  const [isSection,setIsSection] = useState(false)
+  const route = useRoute();
+  const section =route?.params?.section||null
+  
+  const scrollToSection = () => {
+    console.log("scroll")
+    scrollRef.current?.scrollTo({ y: 450, animated: true });
+  };
+
+
+  useFocusEffect(
+    useCallback(() => {
+        getOpenWoLength();
+
+      if (section === "offline") {
+        setIsSection(true);
+        scrollToSection();
+         navigation.setParams({ section: null });
+      }
+    }, [section])
+  );
+
+        const getOpenWoLength = async () => {
+          try {
+            const response = await readFromFile('ch_workorders');
+            const now = new Date();
+  
+            // Filter work orders by due date
+            const filteredWorkorders = Object.values(response).filter(wo => {
+              const dueDate = new Date(wo["Due Date"]);
+              return dueDate <= now;
+            });
+  
+            setOpenWoLength(filteredWorkorders.length);
+          } catch (error) {
+            console.log('Error getting open work orders length:', error);
+          }
+        };
+
 
   // Get theme and other global states from context
-  const {
-    nightMode,
-    setNightMode,
-    isOffline
-  } = usePermissions();
+  const {nightMode,setNightMode,isOffline,queueLength,setQueueLength,syncQueues, setSyncQueues,setSyncTime,setFetchingOffline,setLastFetchedTime} = usePermissions();
 
   const isDarkMode = nightMode;
   const dispatch = useDispatch()
@@ -92,6 +131,47 @@ const MoreScreen = ({ navigation }) => {
   };
 
   const theme = isDarkMode ? darkTheme : lightTheme;
+  
+
+const fallAnim = useRef(new Animated.Value(0)).current;
+ const scrollRef = useRef(null);
+useEffect(() => {
+  if (fetchingOffline) {
+    Animated.loop(
+      Animated.sequence([
+        Animated.timing(fallAnim, {
+          toValue: 1,
+          duration: 900,
+          easing: Easing.inOut(Easing.quad),
+          useNativeDriver: true,
+        }),
+        Animated.timing(fallAnim, {
+          toValue: 0,
+          duration: 0, // instantly reset to top
+          useNativeDriver: true,
+        }),
+      ])
+    ).start();
+  } else {
+    fallAnim.stopAnimation();
+    fallAnim.setValue(0);
+  }
+}, [fetchingOffline]);
+const translateY = fallAnim.interpolate({
+  inputRange: [0, 1],
+  outputRange: [0, 12], // moves down
+});
+
+const scale = fallAnim.interpolate({
+  inputRange: [0, 1],
+  outputRange: [1, 0.8], // slightly smaller as it falls
+});
+
+const opacity = fallAnim.interpolate({
+  inputRange: [0, 1],
+  outputRange: [1, 0.4], // fade out a bit while falling
+});
+
 
   // Function to show coming soon popup
   const showComingSoonPopup = () => {
@@ -104,6 +184,37 @@ const MoreScreen = ({ navigation }) => {
     setModalVisible(true);
   };
 
+  const refreshOfflineData = async () => {
+    try {
+      if(!isOffline){
+        return
+      }
+      setIsSyncing(true)
+      // Set global loading state to true before starting
+      // setFetchingOffline(true);
+
+      // Call the offline data fetch function
+      if(queueLength){
+      await syncOfflineQueue(queueLength,setQueueLength,syncQueues, setSyncQueues,setSyncTime)
+      }
+    const res =  await getOfflineData(setFetchingOffline,setLastFetchedTime);
+       const currentTime = moment().format("HH:mm");
+       await AsyncStorage.setItem("lastFetched", currentTime);
+      // Note: setFetchingOffline(false) should be called inside getOfflineData
+      // when the operation completes, but we'll add a safety net here
+      
+    } catch (error) {
+      console.error(error, 'error in refreshOfflineData');
+      // Ensure we reset the loading state even if there's an error
+      // setFetchingOffline(false);
+    }finally{
+      setIsSyncing(false)
+    }
+  };
+   const fetchFirstOfflineData = async () => {
+      await refreshOfflineData()
+      // await AsyncStorage.setItem('getOfflineData', "true");
+    }
   // Function to show logout confirmation
   const showLogoutConfirmation = () => {
       if(!isOffline){
@@ -273,6 +384,22 @@ const menuSections = [
       ],
     },
     {
+      id: "offline",
+      title: "Offline",
+      items: [
+        {
+          id: "syncOfflineData",
+          title: "Sync Offline Data",
+          subtitle: "Click to get data for offline use",
+          icon: "download-cloud",
+          onPress: fetchFirstOfflineData,
+          syncData: true,
+          isReady:openWoLength > 0 ?true : false,
+
+        },
+      ],
+    },
+    {
       id: "theme",
       title: "Theme",
       items: [
@@ -382,7 +509,10 @@ const menuSections = [
       onPressOut={() => handlePressOut(item.id)}
       onPress={item.onPress}
       style={{
-        backgroundColor: theme.cardBackground,
+     backgroundColor:
+      isSection && item.id == "syncOfflineData"
+    ? theme.primaryColor + '60'
+    : theme.cardBackground,
         paddingHorizontal: 16,
         paddingVertical: 14,
         borderBottomWidth: isLast ? 0 : 1,
@@ -392,37 +522,92 @@ const menuSections = [
     >
       <View style={{ flexDirection: "row", alignItems: "center" }}>
         {/* Icon Container */}
-        <View style={{
-          width: 36,
-          height: 36,
-          borderRadius: 18,
-          backgroundColor: item.id === "themeMode" && isDarkMode ?
-            "rgba(255, 255, 255, 0.1)" :
-            `${theme.primaryColor}15`,
-          alignItems: "center",
-          justifyContent: "center",
-          marginRight: 12,
-        }}>
-          <Feather
-            name={item.icon}
-            size={18}
-            color={item.id === "themeMode" && isDarkMode ?
-              "#FFFFFF" :
-              theme.primaryColor
-            }
-          />
-        </View>
+<View
+  style={{
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor:
+      item.id === "themeMode" && isDarkMode
+        ? "rgba(255, 255, 255, 0.1)"
+        : `${theme.primaryColor}15`,
+    alignItems: "center",
+    justifyContent: "center",
+    marginRight: 12,
+    overflow: "hidden",
+  }}
+>
+  {item.syncData ? (
+    <Animated.View
+      style={{
+        transform: [
+          { perspective: 200 }, // adds subtle 3D depth
+          { translateY },
+          { scale },
+        ],
+        opacity,
+      }}
+    >
+      <Feather
+        name="download-cloud"
+        size={18}
+        color={theme.primaryColor}
+      />
+    </Animated.View>
+  ) : (
+    <Feather
+      name={item.icon}
+      size={18}
+      color={
+        item.id === "themeMode" && isDarkMode
+          ? "#FFFFFF"
+          : theme.primaryColor
+      }
+    />
+  )}
+</View>
+
+
+
 
         {/* Content */}
         <View style={{ flex: 1 }}>
           <View style={{ flexDirection: "row", alignItems: "center" }}>
-            <Text style={{
-              color: theme.textPrimary,
-              fontSize: 16,
-              fontWeight: "500",
-            }}>
-              {item.title}
-            </Text>
+      <View style={{ flexDirection: "row", alignItems: "center" }}>
+  <Text
+    style={{
+      color: theme.textPrimary,
+      fontSize: 16,
+      fontWeight: "500",
+    }}
+  >
+    {item.title}
+  </Text>
+
+  {/* ✅ Status Badge */}
+  {item.syncData && (
+    <View
+      style={{
+        backgroundColor: isSyncing ? "black" : item.isReady ? "#4CAF50" : "#F44336", // green / red
+        paddingHorizontal: 8,
+        paddingVertical: 2,
+        borderRadius: 8,
+        marginLeft: 8,
+      }}
+    >
+      <Text
+        style={{
+          color: "#FFF",
+          fontSize: 10,
+          fontWeight: "600",
+        }}
+      >
+        {isSyncing ? "Syncing..." : item.isReady ? "Ready to Use" : "Click to Fetch"}
+      </Text>
+    </View>
+  )}
+</View>
+
             {item.badge && (
               <View style={{
                 backgroundColor: theme.primaryColor,
@@ -495,28 +680,30 @@ const menuSections = [
             color={theme.textSecondary}
           />
         )}
+ 
       </View>
     </Pressable>
   );
 
   // Show loading or nothing until theme is loaded
-  if (!isThemeLoaded) {
-    return (
-      <View style={{ 
-        flex: 1, 
-        backgroundColor: theme.backgroundColor,
-        justifyContent: 'center',
-        alignItems: 'center'
-      }}>
-        <Text style={{ color: theme.textSecondary }}>Loading...</Text>
-      </View>
-    );
-  }
+  // if (!isThemeLoaded) {
+  //   return (
+  //     <View style={{ 
+  //       flex: 1, 
+  //       backgroundColor: theme.backgroundColor,
+  //       justifyContent: 'center',
+  //       alignItems: 'center'
+  //     }}>
+  //       <Text style={{ color: theme.textSecondary }}>Loading...</Text>
+  //     </View>
+  //   );
+  // }
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.backgroundColor }}>
 
       <ScrollView
+        ref={scrollRef}
         style={{ flex: 1 }}
         contentContainerStyle={{ paddingBottom: 32 }}
         showsVerticalScrollIndicator={false}

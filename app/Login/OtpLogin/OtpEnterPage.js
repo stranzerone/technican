@@ -14,13 +14,12 @@ import {
   
 } from 'react-native';
 import otpSvg from "../../../assets/SvgImages/otp.png";
-import validateOtp from '../../../service/LoginWithOtp/ValidateOtpApi';
-import { GetMyAccounts } from '../../../service/UserLoginApis/GetMyAccountsApi';
 import { useNavigation } from '@react-navigation/native';
 import DynamicPopup from '../../DynamivPopUps/DynapicPopUpScreen';
 import UserCard from '../MultipleUserCards/MultipleUserCards';
-import { LogMeInWithOtp } from '../../../service/LoginWithOtp/LoginMeInWithOtp';
 import { usePermissions } from '../../GlobalVariables/PermissionsContext';
+import { LoginSrv } from '../../../services/LoginSrv';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const OtpPage = ({ route }) => {
   const data = route.params.response.data;
@@ -52,9 +51,23 @@ const OtpPage = ({ route }) => {
     }
   }, [otp]);
 
-  const handleUserSelect = async (user) => {
-    const response = await LogMeInWithOtp({ token: token, data: user });
+  const handleUserSelect = async (data) => {
+   const payload = {
+    user_id: data.user_id,
+    name: data.name, // Correcting the 'dataname' to 'name'
+    society_name: data.society_name,
+    society_id: data.society_id,
+    flat_no: data.flat_no, // Correcting this to match data.data
+    display_unit_no: data.display_unit_no,
+    role: data.role,
+    designation_name: data.designation_name,
+    activated: data.activated
+  };
+    const response = await LoginSrv.continueLogin(token,payload);
     if (response.status === "success") {
+
+      await AsyncStorage.setItem('userInfo', JSON.stringify(response));
+
       navigation.navigate('Home');
     }
   };
@@ -65,10 +78,10 @@ const OtpPage = ({ route }) => {
     if (otpString.length === 4) {
       setLoading(true);
       try {
-        const response = await validateOtp(data.id, otpString);
+        const response = await LoginSrv.validateOtp({id: data.id, otp: otpString});
         if (response.status === 'success') {
           setToken(response.data.token);
-          const accountsResponse = await GetMyAccounts(response.data.token);
+          const accountsResponse = await LoginSrv.getMyAccounts(response.data.token);
           if (accountsResponse && accountsResponse.status === 'success') {
             if(accountsResponse?.data?.length === 1){
               handleUserSelect(accountsResponse?.data[0])
