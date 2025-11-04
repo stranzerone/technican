@@ -26,7 +26,6 @@ const workOrdersSlice = createSlice({
   initialState,
 reducers: {
   clearWorkOrders: () => {
-    console.log('🔄 Clearing workOrders slice...');
     return initialState;
   },
   removeWorkOrder: (state, action) => {

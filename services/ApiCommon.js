@@ -29,7 +29,6 @@ export const ApiCommon = {
     method = intercepted.method;
     data = intercepted.data;
     headers = intercepted.headers || {};
-
     const isFormData = formData instanceof FormData;
 
     let conf = {

@@ -111,14 +111,16 @@ import MoreScreen from '../MoreOptions/MoreScreen';
 import { clearWorkOrders, fetchWorkOrders } from '../../utils/Slices/WorkOrderSlice';
 import WhatsNewPage from '../MoreOptions/WhatsNewScreen';
 import RaiseIssue from '../MoreOptions/RaiseIssue';
+import AttendanceScreen from '../Attandance/AttandanceMainScreen';
+import { getCurrentLocation } from '../WorkOrders/geoLocation';
 import { LoginSrv } from '../../services/LoginSrv';
-import { clearQueue, deleteFile } from '../../offline/fileSystem/fileOperations';
 
 const MoreStack = () => (
   <Stack.Navigator screenOptions={{ headerShown: false }}>
     <Stack.Screen name="MoreScreen" component={MoreScreen} />
     <Stack.Screen name="WhatsNew" component={WhatsNewPage} />
     <Stack.Screen name="RaiseIssue" component={RaiseIssue} />
+    <Stack.Screen name="Attandance" component={AttendanceScreen} />
 
 
 
@@ -252,7 +254,11 @@ const MainNavigation = () => {
     setComplaintPermissions,
     setInstructionPermissions,
     setPpmWorkorder,
-    setCloseComplaintPermission
+    setCloseComplaintPermission,
+    setSiteCordinates,
+    siteCoordinates,
+    setMyCordinates,
+    setPpmCategories
   } = usePermissions();
 
   const users = useSelector((state) => state.users.data);
@@ -347,6 +353,8 @@ const MainNavigation = () => {
       }
         const savedTheme = await AsyncStorage.getItem('userTheme');
         setIsDarkMode(savedTheme ? savedTheme === 'dark' : systemColorScheme === 'dark');
+        const res = await workOrderService.getCategories()
+        setPpmCategories(res.data)
       } catch (error) {
         setIsDarkMode(systemColorScheme === 'dark');
       }
@@ -381,11 +389,19 @@ const MainNavigation = () => {
   useEffect(() => {
     const fetchLogoAndData = async () => {
       try {
+        getCurrentLocation(setMyCordinates)
         const societyString = await AsyncStorage.getItem('userInfo');
         if (societyString) {
           const societyData = JSON.parse(societyString);
-          const parsedImages = JSON.parse(societyData.data.society.data);
-          setSiteLogo(parsedImages.logo);
+          const parsedData = JSON.parse(societyData.data.society.data);
+          setSiteCordinates({
+            lat:parsedData.sc.lat,
+            lng:parsedData.sc.lng,
+            rad:parsedData.sc.rad,
+            geoWo:parsedData.sc.enableGeoFencingWorkOrder,
+            geoAttd:parsedData.sc.enableGeoFencingAttendance
+          })
+          setSiteLogo(parsedData.logo);
         }
         await workOrderService.getSiteInfo();
         // await workOrderService.getStatuesUuid();

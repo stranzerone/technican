@@ -23,15 +23,14 @@ if (Platform.OS === "android" && UIManager.setLayoutAnimationEnabledExperimental
   UIManager.setLayoutAnimationEnabledExperimental(true);
 }
 
-const RestrictionCard = ({ wo, restricted, restrictedTime, description, onUpdate }) => {
-  const { nightMode,ppmWorkorder } = usePermissions();
+const RestrictionCard = ({ wo, restricted, restrictedTime, description, onUpdate,locationVerified,as }) => {
+  const { nightMode,ppmWorkorder,myCoordinates,ppmCategories } = usePermissions();
   const [delayReason, setDelayReason] = useState(wo.delay_reason || "");
   const [showInput, setShowInput] = useState(false);
   const [loading, setLoading] = useState(false);
   const [category, setCategory] = useState("");
   const [collapsed, setCollapsed] = useState(true);
   const rotateAnim = useRef(new Animated.Value(0)).current;
-
   // Bottom sheet / modal for update/cancel
   const [showUpdateSheet, setShowUpdateSheet] = useState(false);
   const [updateReason, setUpdateReason] = useState("");
@@ -47,8 +46,7 @@ const RestrictionCard = ({ wo, restricted, restrictedTime, description, onUpdate
   useEffect(() => {
     const getCategoryInfo = async () => {
       try {
-        const response = await workOrderService.getCategories();
-        const cat = response.data?.find((item) => item.uuid == wo.category_uuid);
+        const cat = ppmCategories.find((item) => item.uuid == wo.category_uuid);
         setCategory(cat?.Name);
       } catch (error) {
         console.error(error);
@@ -182,6 +180,7 @@ const RestrictionCard = ({ wo, restricted, restrictedTime, description, onUpdate
   };
 
   return (
+    <View>
     <View
       style={{
         backgroundColor: bgColor,
@@ -504,6 +503,8 @@ const RestrictionCard = ({ wo, restricted, restrictedTime, description, onUpdate
           gap: 8,
         }}
       >
+
+
         <TouchableOpacity
           onPress={toggleExpanded}
           style={{
@@ -528,6 +529,7 @@ const RestrictionCard = ({ wo, restricted, restrictedTime, description, onUpdate
             <FontAwesome name="chevron-down" size={10} color="#ffffff" />
           </Animated.View>
         </TouchableOpacity>
+  
       </View>
 
       {/* Modal and popup remain */}
@@ -545,6 +547,20 @@ const RestrictionCard = ({ wo, restricted, restrictedTime, description, onUpdate
 
       {popUp && <DynamicPopup message={"Successfully Marked As Cancelled"} type={"success"} />}
     </View>
+{locationVerified && <View className="bg-emerald-600 rounded-xl px-4 py-1 flex-row items-center border-b border-emerald-700">
+  <FontAwesome name="check-circle" size={14} color="#10b981" className="bg-white rounded-full" />
+  <Text className="text-white text-xs font-semibold ml-2 tracking-wide">VERIFIED</Text>
+  <Text className="text-white/70 text-xs mx-2">|</Text>
+  <Text className="text-white font-mono text-xs flex-1">
+    {myCoordinates?.la?.toFixed(6)},  {" "}{myCoordinates?.lg?.toFixed(6)}
+  </Text>
+</View>}
+
+
+
+
+    </View>
+    
   );
 };
 

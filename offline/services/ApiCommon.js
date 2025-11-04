@@ -21,7 +21,6 @@ fetchReq: async (url, method, data, headers, params) => {
 
   // ✅ Return mock data immediately if offline and cached data is available
   if (intercepted?.fromCache) {
-    console.log('📦 Returning cached response from Interceptor');
     return intercepted;
   }
 

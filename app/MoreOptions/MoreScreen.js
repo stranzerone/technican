@@ -212,6 +212,7 @@ const opacity = fallAnim.interpolate({
     }
   };
    const fetchFirstOfflineData = async () => {
+      const currentOfflineStatus = await AsyncStorage.getItem('getOfflineData');
       await refreshOfflineData()
       // await AsyncStorage.setItem('getOfflineData', "true");
     }
@@ -366,6 +367,20 @@ const menuSections = [
           onPress: showComingSoonPopup,
           showArrow: true,
         },
+      ],
+    },
+        {
+      id: "More",
+      title: "More",
+      items: [
+        {
+          id: "Attandance",
+          title: "My Attandance",
+          subtitle: "mark your attandance",
+          icon: "calendar",
+          onPress: () => navigation.navigate('Attandance'),
+        },
+    
       ],
     },
     {

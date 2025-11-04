@@ -24,6 +24,7 @@ import { fetchWorkOrders, removeWorkOrder } from '../../utils/Slices/WorkOrderSl
 import DynamicPopup from '../DynamivPopUps/DynapicPopUpScreen';
 import CustomDropdown from './delayDrop';
 import moment from 'moment';
+import { getCurrentLocation } from './geoLocation';
 // Colors based on nightMode
 const getColors = (nightMode) => ({
   header: nightMode ? '#2D3748' : '#074B7C',
@@ -166,12 +167,12 @@ const WorkOrderPage = ({ route }) => {
   const redWo = useSelector((state) => state.workOrders.data.data)
   const [workOrders, setWorkOrders] = useState([]);
   const [popupModel, setPopUpModel] = useState({});
-  const { ppmAsstPermissions, ppmWorkorder, nightMode, isOffline } = usePermissions();
+  const { ppmAsstPermissions, ppmWorkorder, nightMode, isOffline,setMyCordinates } = usePermissions();
   const colors = getColors(nightMode);
   useEffect(() => {
     if (!users?.length || !teams?.length) {
-      dispatch(fetchAllTeams());
-      dispatch(fetchAllUsers());
+      // dispatch(fetchAllTeams());
+      // dispatch(fetchAllUsers());
     }
   }, []);
 
@@ -319,6 +320,10 @@ const WorkOrderPage = ({ route }) => {
       fetchData(0, false);
     }, [qrValue, wotype, selectedFlag, selectedCustomFilter])
   );
+  const setCordinates=(data)=>{
+    console.log(data,'this is data')
+setMyCordinates(data)
+  }
   useEffect(() => {
     if (prevQrValueRef.current !== qrValue) {
       prevQrValueRef.current = qrValue;
@@ -329,6 +334,7 @@ const WorkOrderPage = ({ route }) => {
       setIsInitialLoad(true);
       fetchData(0, false);
     }
+    getCurrentLocation(setCordinates)
   }, [qrValue]);
 
 

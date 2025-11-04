@@ -126,7 +126,6 @@ const NewComplaintPage = ({ route }) => {
   };
 
   const submitComplaint = async () => {
-    console.log("submit button clciked")
     if (!selectedCategory) {
       Alert.alert("Validation", "Please select a category");
       return;
@@ -144,7 +143,6 @@ const NewComplaintPage = ({ route }) => {
 
     setLoading(true);
     setPopupVisible(false);
-      console.log(subCategory,'this is subcategory')
 
     const data = {
       category: selectedCategory,

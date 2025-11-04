@@ -315,7 +315,6 @@ export const workOrderService = {
       params.to = to;
     }
 
-    console.log(params, "this are params for asset", flag)
     const url = workOrderService.appendParamsInUrl(`${API_URL}/v3/workorder/assigned/asset?`, params);
     const headers = await Util.getCommonAuth()
     const response = await ApiCommon.getReq(url, headers, params);
@@ -345,11 +344,9 @@ export const workOrderService = {
       params.from = from,
         params.t0 = to
     }
-    console.log(params, "this are params for lcoation")
     const url = workOrderService.appendParamsInUrl(`${API_URL}/v3/workorder/assigned/location?`, params);
     const headers = await Util.getCommonAuth()
     const response = await ApiCommon.getReq(url, headers, params);
-    console.log(response, 'this is response for location work order')
     return response
   },
 
@@ -408,7 +405,7 @@ export const workOrderService = {
 
 
 
-  markAsCompleteWo: async ({ item, remark, type = "COMPLETED", wo_type }) => {
+  markAsCompleteWo: async ({ item, remark, type = "COMPLETED", wo_type,myCoordinates }) => {
     const url = workOrderService.appendParamsInUrl(`${API_URL}/v3/workorder`);
     const headers = await Util.getCommonAuth()
     let user = await Common.getLoggedInUser()
@@ -433,6 +430,7 @@ export const workOrderService = {
       u: user.data.id,
       r: remark,
     };
+    console.log(myCoordinates,'this are mine')
 
     // Push the new entry
     existingUh.push(newUhEntry);
@@ -448,13 +446,14 @@ export const workOrderService = {
       updated_at: new Date().toISOString().replace("T", " ").split(".")[0],
       updated_by: user.data.id,
       uuid: item.uuid,
-      type: wo_type
+      type: wo_type,
     };
     if (type == "COMPLETED") {
       payload.instruction_remark = remark
     } else {
       payload.reasone = remark
     }
+   
     await updateWorkOrderInFile(item.uuid, type)
     const resp = await ApiCommon.putReq(url, payload, headers);
     console.log(resp,'this is res for complete')
@@ -500,7 +499,7 @@ export const workOrderService = {
     };
 
 
-    const url = workOrderService.appendParamsInUrl(`${API_URL}/v4/workorder`, params);
+    const url = workOrderService.appendParamsInUrl(`${API_URL}/v3/workorder`, params);
     const headers = await Util.getCommonAuth()
     return await ApiCommon.getReq(url, headers, params);
   },
@@ -663,7 +662,6 @@ export const workOrderService = {
           name: fileName,
         });
       } else {
-        console.log('Unsupported file type:', extension);
         return null;
       }
 
@@ -734,7 +732,6 @@ export const workOrderService = {
         url += queryParams;
       }
     }
-    console.log(url, 'this is final url')
     return url;
   }
 };

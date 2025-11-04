@@ -1,65 +1,73 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { View, StyleSheet } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
 import { usePermissions } from '../GlobalVariables/PermissionsContext';
 import BuggyListPage from '../BuggyList/BuggyListScreen';
-import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import CommentsPage from '../WoComments/WoCommentsScreen';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 const BuggyListTopTabs = ({ route }) => {
   const [isCommentOpen, setCommentOpen] = useState(true);
-  const [isReady, setIsReady] = useState(false); // 🔐 Prevent early mount
-  const { ppmAsstPermissions } = usePermissions();
-
+  const [showVerificationModal, setShowVerificationModal] = useState(true);
+  const [isLocationVerified, setIsLocationVerified] = useState(false);
+  
   const uuid = route.params.workOrder;
   const wo = route.params.wo;
   const restricted = route.params.restricted;
   const restrictedTime = route.params.restrictedTime;
-  const as = route.params.as || {}; // Ensure 'as' is defined
-  const wo_type = route.params.wo_type || null
-  const navigation = useNavigation();
-console.log(wo_type,'in top')
-  const handleBuggyChange = (value) => {
-    setCommentOpen(value);
+  const as = route.params.as || {};
+  const wo_type = route.params.wo_type || null;
+  const { siteCoordinates, nightMode } = usePermissions();
+  
+  const isGeoFencingRequired = siteCoordinates?.geoWo === true;
+  const handleBuggyChange = (value) => setCommentOpen(value);
+
+  const handleLocationVerified = (verified) => {
+    setIsLocationVerified(verified);
+    setTimeout(() => {
+      setShowVerificationModal(false);
+    }, 800);
   };
 
-  // ✅ Delay rendering to avoid useInsertionEffect warning
-  useEffect(() => {
-    const timeout = setTimeout(() => setIsReady(true), 0); // render-safe delay
-    return () => clearTimeout(timeout);
-  }, []);
+  const handleCloseModal = () => {
+    setShowVerificationModal(false);
+  };
+
+  const styles = getStyles(nightMode);
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <View style={styles.container}>
-        <View style={styles.contentContainer}>
-          {isReady &&
-            (isCommentOpen ? (
-              <BuggyListPage
-                restricted={restricted}
-                restrictedTime={restrictedTime}
-                wo_type={ wo_type}
-                uuid={uuid}
-                wo={wo}
-                as={as}
-                handleBuggyChange={handleBuggyChange}
-              />
-            ) : (
-              <CommentsPage WoUuId={uuid} handleBuggyChange={handleBuggyChange} />
-            ))}
-        </View>
+        {/* {isGeoFencingRequired && (
+          <LocationVerificationModal
+            visible={showVerificationModal}
+            onVerified={handleLocationVerified}
+            onClose={handleCloseModal}
+          />
+        )}
+         */}
+        {isCommentOpen ? (
+          <BuggyListPage
+            restricted={restricted}
+            restrictedTime={restrictedTime}
+            wo_type={wo_type}
+            uuid={uuid}
+            wo={wo}
+            as={as}
+            handleBuggyChange={handleBuggyChange}
+            isGeoFencingRequired={isGeoFencingRequired}
+          />
+        ) : (
+          <CommentsPage WoUuId={uuid} handleBuggyChange={handleBuggyChange} />
+        )}
       </View>
     </GestureHandlerRootView>
   );
 };
 
-const styles = StyleSheet.create({
+const getStyles = (nightMode) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f0f4f7',
-  },
-  contentContainer: {
-    flex: 1,
+    backgroundColor: nightMode ? '#1a1a1a' : '#fff',
   },
 });
 

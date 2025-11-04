@@ -23,11 +23,10 @@ const LoginSrv = {
     },
     login:(obj) =>{
         let ismUrl = API_URL2 + '/login';
-        console.log(ismUrl,'this is login api')
         return ApiCommon.postReq(ismUrl, obj);
     },
     generateOtp: (obj) => {
-        let ismUrl = API_URL2 + '/generateotp';
+        let ismUrl = process.env.API_URL2 + '/generateotp';
         return ApiCommon.postReq(ismUrl, obj);
     },
     resendOtp: (obj) => {
