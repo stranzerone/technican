@@ -204,66 +204,20 @@ const WorkOrderPage = ({ route }) => {
 
     try {
       let response = null;
-      if (qrValue) {
-        switch (screenType) {
-          case "OW":
-            if (wotype === "AS") {
-              setShowNewItemIndicator(true)
-              const wo = await workOrderService.getAssetWorkOrder(qrValue, selectedCustomFilter.filter, page, selectedCustomFilter.flag, selectedCustomFilter.from, selectedCustomFilter.to);
-              const merged = [...wo.data];
+      
+     
 
-              if (isLoadMore) {
-                setWorkOrders(prev => [...prev, ...merged]);
-              } else {
-                handleDataUpdate(merged || []);
-              }
-              setHasMoreData(merged?.length > 9);
-            } else {
-              setShowNewItemIndicator(true)
-              const wo = await workOrderService.getLocationWorkOrder(qrValue, selectedCustomFilter.filter, page, selectedCustomFilter.flag, selectedCustomFilter.from, selectedCustomFilter.to);
-              const merged = [...wo.data];
-
-              if (isLoadMore) {
-                setWorkOrders(prev => [...prev, ...merged]);
-              } else {
-                handleDataUpdate(merged || []);
-              }
-              setHasMoreData(merged?.length > 9);
-            }
-            break;
-          case "ME":
-            response = await getEscalations(page);
-            break;
-        }
-        if (response) {
+          response = await workOrderService.getAllWorkOrders(selectedCustomFilter.filter, selectedCustomFilter.flag, page,selectedCustomFilter.from,selectedCustomFilter.to,wotype,qrValue);
+       console.log(response,'this is res')
           if (isLoadMore) {
             setWorkOrders(prev => [...prev, ...(response || [])]);
           } else {
             handleDataUpdate(response || []);
           }
-          setHasMoreData(response?.length === 20 || response?.length === 20);
-        }
-      } else {
-        if (screenType === "OW") {
-          // if(!page && isOffline){
-          //   dispatch(fetchWorkOrders())
 
-          //   if(redWo?.length > 0 && filteredWorkOrders?.length < 1 && !qrValue){
-          //   setWorkOrders(redWo)
-          //   setLoading(false);
-
-          //   }
-          // }
-          response = await workOrderService.getAllWorkOrders(selectedCustomFilter.filter, selectedCustomFilter.flag, page,selectedCustomFilter.from,selectedCustomFilter.to);
-          if (isLoadMore) {
-            setWorkOrders(prev => [...prev, ...(response.data || [])]);
-          } else {
-            handleDataUpdate(response.data || []);
-          }
-
-          setHasMoreData(response.data?.length === 20);
-        }
-      }
+          setHasMoreData(response?.length === 10);
+        
+      
     } catch (err) {
       console.error("Error fetching data:", err.message || "Something went wrong");
     } finally {

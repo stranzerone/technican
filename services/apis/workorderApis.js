@@ -164,7 +164,7 @@ export const workOrderService = {
   },
 
 
-  getAllWorkOrders: async (selectedFilter, flag, page_no = 0,from,to) => {
+  getAllWorkOrders: async (selectedFilter, flag, page_no = 0,from,to,qrType,qrValue) => {
     const user = await Common.getLoggedInUser()
     const params = {
       site_id: user.data.societyId,
@@ -184,7 +184,16 @@ export const workOrderService = {
       params.from = from,
         params.to = to
     }
-    const url = workOrderService.appendParamsInUrl(`${API_URL}/v3/workorder/filter`, params);
+    console.log(qrType,qrValue)
+
+    if(qrType == "LC"){
+      params.location_uuid = qrValue
+    }
+    if(qrType == "AS"){
+      params.asset_uuid = qrValue
+    }
+    console.log(params,'this are params')
+    const url = workOrderService.appendParamsInUrl(`${API_URL}/v4/wohk/filter`, params);
     const headers = await Util.getCommonAuth()
     const response = await ApiCommon.getReq(url, headers, params);
 

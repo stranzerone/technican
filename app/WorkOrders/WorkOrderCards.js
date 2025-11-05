@@ -31,7 +31,7 @@ const getPriorityColor = (priority) => {
 const WorkOrderCard = React.memo(({ workOrder, previousScreen, type, uuid }) => {
   const navigation = useNavigation();
   // Ensure workOrder and workOrder.wo exist and are objects, or provide defaults
-  const wo = workOrder?.wo || {};
+  const wo = workOrder || {};
 const as = workOrder?.as || {};
   const statusColor = getStatusColor(wo.Status);
   const priorityColor = getPriorityColor(wo.Priority);
