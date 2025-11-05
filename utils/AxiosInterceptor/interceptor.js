@@ -29,7 +29,6 @@ const mapAllWorkorders = (Status = "OPEN", flag, from, to) => {
     .filter(wo => {
       const dueStr = wo["Due Date"];
       if (!dueStr) return false;
-
       // Convert "2025-08-16 16:24:16" or "2025-08-16" safely to Date
       const dueDate = new Date(dueStr.replace(" ", "T"));
 
@@ -41,9 +40,9 @@ const mapAllWorkorders = (Status = "OPEN", flag, from, to) => {
         ? dueDate >= fromDate && dueDate <= toDate && dueDate <= now
         : dueDate <= now;
 
-      if (!withinRange) return false;
+      if (!withinRange && fromDate && toDate) return false;
       if (wo.Status !== Status) return false;
-      if (wo.object_type === "HK") return false;
+      // if (wo.object_type === "HK") return false;
 
       // Handle flag logic
       if (flag !== undefined) {
@@ -53,11 +52,9 @@ const mapAllWorkorders = (Status = "OPEN", flag, from, to) => {
 
       return true;
     })
-    .map(wo => ({
-      as: {},
-      st: {},
-      wo: wo,
-    }));
+    // .map(wo => ({
+    // wo
+    // }));
 };
 
 
@@ -68,7 +65,7 @@ const mapAllWorkorders = (Status = "OPEN", flag, from, to) => {
       { route: '/addComplaint', method: "POST" }
     ];
 
-const mapWorkorders = (ids = [], breakdown, Status = "OPEN", flag, from, to) => {
+const mapWorkorders = (ids = [], Status = "OPEN", flag, from, to) => {
   const now = new Date();
   const fromDate = from ? new Date(from + "T00:00:00") : null;
   const toDate = to ? new Date(to + "T23:59:59") : null;
@@ -98,7 +95,7 @@ const mapWorkorders = (ids = [], breakdown, Status = "OPEN", flag, from, to) => 
 
       if (!withinRange) return null;
 
-      return { as: {}, st: {}, wo };
+      return  wo ;
     })
     .filter(Boolean);
 };
@@ -136,38 +133,47 @@ const mapWorkorders = (ids = [], breakdown, Status = "OPEN", flag, from, to) => 
       switch (true) {
 
 
-        case url.includes('/v3/workorder/filter'):
+        case url.includes('/v4/wohk/filter'):
           const selectedFilter = params?.Status?.toString();
           const page = params?.page_no?.toString()
           const flagFilter = params?.flag_delay
           const from = params?.from
           const to = params?.to
+          if(params?.asset_uuid){
+                  const assetIDs = ch_maps[params?.asset_uuid.toString()] || [];    
+                return { ...responseTemplate, data: mapWorkorders(assetIDs, selectedFilter, flagFilter,from,to)};
+                }
+          if(params?.location_uuid){
+                 const locationIDs = ch_maps[params?.location_uuid.toString()];         
+            return { ...responseTemplate, data: mapWorkorders(locationIDs,selectedFilter, flagFilter, from, to) };
+
+                }
           return { ...responseTemplate, data: mapAllWorkorders(selectedFilter, flagFilter,from,to) };
 
-        case url.includes('/v3/workorder/assigned/asset?'):
-          const assetBreakdown = params?.breakdown
-          const assetIDKey = params?.asset_uuid?.toString(); // Ensure key is string
-          const assetIDs = ch_maps[assetIDKey] || [];
-          const assetStatus = params?.Status
-          const assetFlag = params?.flag_delay
-          const AssetPage = params?.page_no?.toString()
-          const assetFrom = params?.from
-          const assetTo = params?.to
+        // case url.includes('/v4/workorder/assigned/asset?'):
+        //   const assetBreakdown = params?.breakdown
+        //   const assetIDKey = params?.asset_uuid?.toString(); // Ensure key is string
+        //   const assetIDs = ch_maps[assetIDKey] || [];
+        //   const assetStatus = params?.Status
+        //   const assetFlag = params?.flag_delay
+        //   const AssetPage = params?.page_no?.toString()
+        //   const assetFrom = params?.from
+        //   const assetTo = params?.to
 
        
-          return { ...responseTemplate, data: mapWorkorders(assetIDs, assetBreakdown, assetStatus, assetFlag,assetFrom,assetTo)};
+        //   return { ...responseTemplate, data: mapWorkorders(assetIDs, assetBreakdown, assetStatus, assetFlag,assetFrom,assetTo)};
 
-        case url.includes('/v3/workorder/assigned/location'):
-          const locationIDKey = params?.location_uuid?.toString(); // Ensure key is string
-          const locationBreakdown = params?.breakdown
-          const locationIDs = ch_maps[locationIDKey];
-          const locationStatus = params?.Status
-          const locationFlag = params?.flag_delay
-          const LocationPage = params?.page_no?.toString()
-          const locationFrom = params?.from
-          const locationTo = params?.to
+        // case url.includes('/v3/workorder/assigned/location'):
+        //   const locationIDKey = params?.location_uuid?.toString(); // Ensure key is string
+        //   const locationBreakdown = params?.breakdown
+        //   const locationIDs = ch_maps[locationIDKey];
+        //   const locationStatus = params?.Status
+        //   const locationFlag = params?.flag_delay
+        //   const LocationPage = params?.page_no?.toString()
+        //   const locationFrom = params?.from
+        //   const locationTo = params?.to
 
-          return { ...responseTemplate, data: mapWorkorders(locationIDs, locationBreakdown, locationStatus, locationFlag, locationFrom, locationTo) };
+        //   return { ...responseTemplate, data: mapWorkorders(locationIDs, locationBreakdown, locationStatus, locationFlag, locationFrom, locationTo) };
 
         case url.includes('/v3/insts'):
           if (ch_workorders[params.ref_uuid]) {

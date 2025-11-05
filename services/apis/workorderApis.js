@@ -168,9 +168,6 @@ export const workOrderService = {
     const user = await Common.getLoggedInUser()
     const params = {
       site_id: user.data.societyId,
-      breakdown1: false,
-      breakdown2: false,
-      breakdown: false,
       page_no: page_no,
       skip: (20 * page_no),
       Status: selectedFilter,

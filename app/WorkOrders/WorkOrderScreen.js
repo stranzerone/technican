@@ -202,22 +202,32 @@ const WorkOrderPage = ({ route }) => {
     }
 
 
-    try {
-      let response = null;
-      
-     
+try {
+  const response = await workOrderService.getAllWorkOrders(
+    selectedCustomFilter.filter,
+    selectedCustomFilter.flag,
+    page,
+    selectedCustomFilter.from,
+    selectedCustomFilter.to,
+    wotype,
+    qrValue
+  );
 
-          response = await workOrderService.getAllWorkOrders(selectedCustomFilter.filter, selectedCustomFilter.flag, page,selectedCustomFilter.from,selectedCustomFilter.to,wotype,qrValue);
-       console.log(response,'this is res')
-          if (isLoadMore) {
-            setWorkOrders(prev => [...prev, ...(response || [])]);
-          } else {
-            handleDataUpdate(response || []);
-          }
 
-          setHasMoreData(response?.length === 10);
-        
-      
+  // Extract usable array from response
+  const dataArray = Array.isArray(response?.data)
+    ? response.data
+    : Array.isArray(response)
+      ? response
+      : [];
+
+  if (isLoadMore) {
+    setWorkOrders(prev => [...prev, ...dataArray]);
+  } else {
+    handleDataUpdate(dataArray);
+    setHasMoreData(dataArray.length === 10);
+  }
+
     } catch (err) {
       console.error("Error fetching data:", err.message || "Something went wrong");
     } finally {
