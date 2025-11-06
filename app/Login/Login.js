@@ -46,14 +46,15 @@ const NewLoginScreen = () => {
         const userInfo = await AsyncStorage.getItem('userInfo');
       
         if (userInfo) {
-          if (isOnline) {
+          
             const logRes = await LoginSrv.getLatestLoggedInUser();
-            if (logRes.status === "success") {
+            console.log(logRes,'this is log res')
+            if (logRes.status === "success" && !logRes.fromCache) {
               await AsyncStorage.setItem('userInfo', JSON.stringify(logRes));
             } else {
               return false;
             }
-          }
+          
           navigation.dispatch(
             CommonActions.reset({
               index: 0,
