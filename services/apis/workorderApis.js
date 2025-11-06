@@ -412,7 +412,7 @@ export const workOrderService = {
 
 
   markAsCompleteWo: async ({ item, remark, type = "COMPLETED", wo_type }) => {
-    const url = workOrderService.appendParamsInUrl(`${API_URL}/v3/workorder`);
+    const url = workOrderService.appendParamsInUrl(`${API_URL}/v4/wohk`);
     const headers = await Util.getCommonAuth()
     let user = await Common.getLoggedInUser()
     const societyInfo = await AsyncStorage.getItem('societyInfo');
@@ -436,7 +436,6 @@ export const workOrderService = {
       u: user.data.id,
       r: remark,
     };
-
     // Push the new entry
     existingUh.push(newUhEntry);
 
@@ -457,7 +456,10 @@ export const workOrderService = {
     } else {
       payload.reasone = remark
     }
-   
+    if(item?._ot){
+      payload.type=item._ot
+
+    }   
     await updateWorkOrderInFile(item.uuid, type)
     const resp = await ApiCommon.putReq(url, payload, headers);
     console.log(resp,'this is res for complete')

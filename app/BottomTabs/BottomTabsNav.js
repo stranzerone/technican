@@ -286,7 +286,6 @@ const MainNavigation = () => {
       try {
         await workOrderService.getSiteInfo();
         const societyString = await AsyncStorage.getItem('userInfo');
-        console.log(societyString,'this is sio')
         if (societyString) {
 
           const societyData = JSON.parse(societyString);
