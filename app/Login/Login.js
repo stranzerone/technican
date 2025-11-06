@@ -1,5 +1,5 @@
-import React, { useLayoutEffect, useState } from 'react';
-import { SafeAreaView, View, TextInput, Image, Text, TouchableOpacity, StyleSheet, Platform } from 'react-native';
+import React, { useEffect, useLayoutEffect, useState } from 'react';
+import { SafeAreaView, View, TextInput, Image, Text, TouchableOpacity, StyleSheet, Platform, ActivityIndicator, Modal } from 'react-native';
 import { useNavigation, CommonActions } from '@react-navigation/native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import technicianImage from '../../assets/SvgImages/Technician.png';
@@ -12,25 +12,48 @@ import { Linking } from 'react-native';
 import { RegisterAppOneSignal } from '../../services/oneSignal/RegisterOneSIgnal';
 import { workOrderService } from '../../services/apis/workorderApis';
 import { LoginSrv } from '../../services/LoginSrv';
+import NetInfo from '@react-native-community/netinfo';
+
 
 const NewLoginScreen = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
+  const [fullScreenLoading, setFullScreenLoading] = useState(false); // NEW: For navigation loading
   const [popupVisible, setPopupVisible] = useState(false);
   const [popupMessage, setPopupMessage] = useState('');
   const [warningType, setWarningType] = useState(null);
   const [multipleUsers, setMultipleUsers] = useState([]);
   const [showUserCard, setShowUserCard] = useState(false);
+  const [isOnline, setIsOnline] = useState(true);
   const navigation = useNavigation();
 
-  const dispatch = useDispatch()
+
+  useEffect(() => {
+    const unsubscribe = NetInfo.addEventListener(state => {
+      const isCurrentlyConnected = state.isConnected;
+      setIsOnline(isCurrentlyConnected);
+    });
+
+    return () => {
+      unsubscribe();
+    };
+  }, []);
+
   useLayoutEffect(() => {
     const checkLoginStatus = async () => {
       try {
         const userInfo = await AsyncStorage.getItem('userInfo');
       
         if (userInfo) {
+          if (isOnline) {
+            const logRes = await LoginSrv.getLatestLoggedInUser();
+            if (logRes.status === "success") {
+              await AsyncStorage.setItem('userInfo', JSON.stringify(logRes));
+            } else {
+              return false;
+            }
+          }
           navigation.dispatch(
             CommonActions.reset({
               index: 0,
@@ -54,89 +77,76 @@ const NewLoginScreen = () => {
     }
   };
 
-const handleLogin = async (user) => {
-  // Simple helper for showing popup messages
-  const showPopup = (message, type = 'error') => {
-    setPopupMessage(message);
-    setWarningType(type);
-    setPopupVisible(true);
-  };
+  const handleLogin = async (user) => {
+    const showPopup = (message, type = 'error') => {
+      setPopupMessage(message);
+      setWarningType(type);
+      setPopupVisible(true);
+    };
 
-  // Validate input
-  if (!email || !password) {
-    return showPopup('Email and Password are required.', 'warning');
-  }
-
-  const payload = {
-    identity: email,
-    password,
-    tenant: 0,
-    user_id: user?.user_id || null,
-  };
-
-  try {
-    setLoading(true);
-
-    const  response = await LoginSrv.login(payload);
-    // Handle success with token
-    const data = response?.data;
-    if (data?.api_token) {
-      setEmail('');
-      setPassword('');
-
-
-
-      // Role-based logic
-      if (['groundstaff', 'admin', 'supervisor'].includes(data.role)) {
-        await AsyncStorage.setItem('userInfo', JSON.stringify(response));
-        await RegisterAppOneSignal();
-      await register();
-      // dispatch(fetchAllTeams());
-
-      navigation.dispatch(
-        CommonActions.reset({
-          index: 0,
-          routes: [{ name: 'Home' }],
-        })
-      );
-      }
-
-          showPopup( "Not authorized with current role"|| 'Unknown error');
-
+    if (!email || !password) {
+      return showPopup('Email and Password are required.', 'warning');
     }
 
-    // Handle multiple users
-    if (Array.isArray(data) && data.length > 1) {
-      setMultipleUsers(data);
-      setShowUserCard(true);
-      return;
-    }
+    const payload = {
+      identity: email,
+      password,
+      tenant: 0,
+      user_id: user?.user_id || null,
+    };
 
-    // Handle generic error
-    showPopup('Unknown error');
-  } catch (error) {
-    console.error('Login error:', error);
-    showPopup('Login failed. Please try again.');
-  } finally {
-    setLoading(false);
-  }
-};
-
-  const handleUserSelect = async (user) => {
-    setShowUserCard(false)
     try {
       setLoading(true);
-      handleLogin(user)
+      const response = await LoginSrv.login(payload);
+      const data = response?.data;
 
+      if (data?.api_token) {
+        setEmail('');
+        setPassword('');
+
+        if (['groundstaff', 'admin', 'supervisor'].includes(data.role)) {
+          // NEW: Show fullscreen loading before navigation
+          setFullScreenLoading(true);
+          
+          await AsyncStorage.setItem('userInfo', JSON.stringify(response));
+          await RegisterAppOneSignal();
+          await register();
+
+          // Small delay to ensure loading screen is visible
+          setTimeout(() => {
+            navigation.dispatch(
+              CommonActions.reset({
+                index: 0,
+                routes: [{ name: 'Home' }],
+              })
+            );
+            setFullScreenLoading(false);
+          }, 500);
+          
+          return; // Exit early after successful login
+        }
+
+        showPopup("Not authorized with current role" || 'Unknown error');
+      }
+
+      if (Array.isArray(data) && data.length > 1) {
+        setMultipleUsers(data);
+        setShowUserCard(true);
+        return;
+      }
+
+      showPopup('Unknown error');
     } catch (error) {
-      console.error('Error logging in with selected user:', error);
-      setPopupMessage('Login failed. Please try again.');
-      setWarningType('error');
-      setPopupVisible(true);
+      console.error('Login error:', error);
+      showPopup('Login failed. Please try again.');
     } finally {
       setLoading(false);
-      setShowUserCard(false);
     }
+  };
+
+  const handleUserSelect = async (user) => {
+    setShowUserCard(false);
+    await handleLogin(user);
   };
 
   return (
@@ -188,23 +198,29 @@ const handleLogin = async (user) => {
           <Text style={styles.loginButtonText}>{loading ? 'Logging in...' : 'Login'}</Text>
         </TouchableOpacity>
 
-        {/* <TouchableOpacity onPress={() => navigation.navigate('ForgotPassword')} style={styles.forgotPasswordLink}>
-          <Text style={styles.link}>Forgot Password?</Text>
-        </TouchableOpacity> */}
-
-
         <Text className='text-gray-500 text-center mt-10'>{APP_VERSION}</Text>
       </View>
 
-{ Platform.OS === "ios"  &&     <View style={styles.bottomLinksContainer}>
-  <TouchableOpacity onPress={() => Linking.openURL('http://app.factech.co.in/login')}>
-    <Text style={styles.bottomLinkText}>Sign Up</Text>
-  </TouchableOpacity>
-  <TouchableOpacity onPress={() => Linking.openURL('https://factech.co.in/contact-us?from=ios-technician&refer=signup')}>
-    <Text style={styles.bottomLinkText}>Contact Us</Text>
-  </TouchableOpacity>
-</View>}
+      {Platform.OS === "ios" && (
+        <View style={styles.bottomLinksContainer}>
+          <TouchableOpacity onPress={() => Linking.openURL('http://app.factech.co.in/login')}>
+            <Text style={styles.bottomLinkText}>Sign Up</Text>
+          </TouchableOpacity>
+          <TouchableOpacity onPress={() => Linking.openURL('https://factech.co.in/contact-us?from=ios-technician&refer=signup')}>
+            <Text style={styles.bottomLinkText}>Contact Us</Text>
+          </TouchableOpacity>
+        </View>
+      )}
 
+      {/* NEW: Full-screen loading overlay */}
+      {fullScreenLoading && (
+        <View style={styles.loadingOverlay}>
+          <View style={styles.loadingContainer}>
+            <ActivityIndicator size="large" color="#1996D3" />
+            <Text style={styles.loadingText}>Logging you in...</Text>
+          </View>
+        </View>
+      )}
 
       <DynamicPopup
         visible={popupVisible}
@@ -219,7 +235,7 @@ const handleLogin = async (user) => {
           visible={showUserCard}
           onClose={() => setShowUserCard(false)}
           users={multipleUsers}
-          onSelectUser={handleLogin}
+          onSelectUser={handleUserSelect}
         />
       )}
     </SafeAreaView>
@@ -273,14 +289,13 @@ const styles = StyleSheet.create({
     fontSize: 14,
     textDecorationLine: 'underline',
   },
-  
   otpLoginLink: {
     borderRadius: 10,
     alignSelf: 'flex-start',
     marginBottom: 16,
   },
   otpLinkText: {
-    textDecorationLine:"underline",
+    textDecorationLine: "underline",
     color: '#074B7C',
     fontWeight: 'bold',
     fontSize: 16,
@@ -313,13 +328,31 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     fontSize: 16,
   },
-  forgotPasswordLink: {
-    marginTop: 8,
+  // NEW: Loading overlay styles
+  loadingOverlay: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    top: 0,
+    bottom: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(0, 0, 0, 0.7)',
+    zIndex: 9999,
   },
-  link: {
-    color: '#074B7C',
-    fontWeight: 'bold',
+  loadingContainer: {
+    backgroundColor: 'white',
+    padding: 30,
+    borderRadius: 15,
+    alignItems: 'center',
+    justifyContent: 'center',
+    minWidth: 150,
+  },
+  loadingText: {
+    marginTop: 15,
     fontSize: 16,
+    color: '#074B7C',
+    fontWeight: '600',
   },
 });
 

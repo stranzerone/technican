@@ -281,6 +281,36 @@ const MainNavigation = () => {
     };
   }, []);
 
+    useEffect(() => {
+    const fetchLogoAndData = async () => {
+      try {
+        await workOrderService.getSiteInfo();
+        const societyString = await AsyncStorage.getItem('userInfo');
+        console.log(societyString,'this is sio')
+        if (societyString) {
+
+          const societyData = JSON.parse(societyString);
+          const parsedData = JSON.parse(societyData.data.society.data);
+          setSiteCordinates({
+            lat:parsedData?.sc?.lat,
+            lng:parsedData?.sc?.lng,
+            rad:parsedData?.sc?.rad,
+            geoWo:parsedData?.sc?.enableGeoFencingWorkOrder,
+            geoAttd:parsedData?.sc?.enableGeoFencingAttendance
+          })
+          setSiteLogo(parsedData.logo);
+
+        }
+        await getCurrentLocation(setMyCordinates)
+
+      } catch (error) {
+        console.log('Error fetching logo and data:', error);
+      }
+    };
+    fetchLogoAndData();
+  }, []);
+
+
   // Network connectivity listener - FIXED VERSION
   useEffect(() => {
     let offlineTimer = null;
@@ -344,14 +374,7 @@ useFocusEffect(
   useCallback(() => {
     const loadTheme = async () => {
       try {
-        if (isOnline) {
-          const logRes = await LoginSrv.getLatestLoggedInUser();
-          if (logRes.status === "success") {
-            await AsyncStorage.setItem('userInfo', JSON.stringify(logRes));
-          } else {
-            await handleLogout();
-          }
-        }
+   
 
         const savedTheme = await AsyncStorage.getItem('userTheme');
         setIsDarkMode(savedTheme ? savedTheme === 'dark' : systemColorScheme === 'dark');
@@ -392,40 +415,6 @@ useFocusEffect(
     loadPermissions();
   }, []);
 
-  useEffect(() => {
-    const fetchLogoAndData = async () => {
-      try {
-        await workOrderService.getSiteInfo();
-      const res=  await getCurrentLocation(setMyCordinates)
-        const societyString = await AsyncStorage.getItem('userInfo');
-        if (societyString) {
-          const societyData = JSON.parse(societyString);
-          const parsedData = JSON.parse(societyData.data.society.data);
-          setSiteCordinates({
-            lat:parsedData.sc.lat,
-            lng:parsedData.sc.lng,
-            rad:parsedData.sc.rad,
-            geoWo:parsedData.sc.enableGeoFencingWorkOrder,
-            geoAttd:parsedData.sc.enableGeoFencingAttendance
-          })
-          setSiteLogo(parsedData.logo);
-
-        }
-        // await workOrderService.getStatuesUuid();
-        //   dispatch(clearWorkOrders())
-        //   dispatch(fetchWorkOrders())
-        // if (!users?.length || !teams?.length) {
-        //   dispatch(fetchAllTeams());
-        //   dispatch(fetchAllUsers());
-        // }
-      
-
-      } catch (error) {
-        console.log('Error fetching logo and data:', error);
-      }
-    };
-    fetchLogoAndData();
-  }, []);
 
   useNfcTagHandler({ setPopupVisible, setPopupMessage, setPopupType });
 
