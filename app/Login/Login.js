@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import { SafeAreaView, View, TextInput, Image, Text, TouchableOpacity, StyleSheet, Platform, ActivityIndicator, Modal } from 'react-native';
 import { useNavigation, CommonActions } from '@react-navigation/native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -6,8 +6,6 @@ import technicianImage from '../../assets/SvgImages/Technician.png';
 import DynamicPopup from '../DynamivPopUps/DynapicPopUpScreen';
 import UserCard from './MultipleUserCards/MultipleUserCards';
 import { APP_VERSION } from '@env';
-import { useDispatch } from 'react-redux';
-import { fetchAllTeams } from '../../utils/Slices/TeamSlice';
 import { Linking } from 'react-native';
 import { RegisterAppOneSignal } from '../../services/oneSignal/RegisterOneSIgnal';
 import { workOrderService } from '../../services/apis/workorderApis';
@@ -46,14 +44,12 @@ const NewLoginScreen = () => {
         const userInfo = await AsyncStorage.getItem('userInfo');
       
         if (userInfo) {
-          if (isOnline) {
+          
             const logRes = await LoginSrv.getLatestLoggedInUser();
-            if (logRes.status === "success") {
+            if (logRes.status === "success" && !logRes.fromCache) {
               await AsyncStorage.setItem('userInfo', JSON.stringify(logRes));
-            } else {
-              return false;
             }
-          }
+         
           navigation.dispatch(
             CommonActions.reset({
               index: 0,
@@ -61,6 +57,7 @@ const NewLoginScreen = () => {
             })
           );
         }
+      
       } catch (error) {
         console.error('Error fetching user info:', error);
       }
